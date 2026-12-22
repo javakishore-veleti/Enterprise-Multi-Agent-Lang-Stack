@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant Graph as LangGraph
+    participant HITL as Human gate
+    participant Exec as Execution
+    participant Resp as Response agent
+
+    C->>API: POST /agent/resume {thread_id, decision}
+    API->>Graph: get_state(thread_id)
+    alt unknown or not waiting
+        API-->>C: 404 or 400
+    else waiting
+        API->>Graph: Command(resume=decision)
+        Graph->>HITL: approved or rejected
+        alt rejected
+            HITL->>Resp: rejected answer
+        else approved
+            HITL->>Exec: execute validated query
+            Exec->>Resp: results
+        end
+        Resp-->>C: final payload
+    end

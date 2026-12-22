@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant Val as CypherQueryValidator
+    participant N4 as Neo4j
+
+    C->>API: POST /execute-cypher {cypher}
+    API->>Val: safety, schema, LIMIT, optional EXPLAIN
+    alt invalid or write query
+        API-->>C: 4xx
+    else valid
+        API->>N4: execute_cypher
+        N4-->>C: {cypher, results}
+    end

@@ -235,6 +235,10 @@ Neo4j still needs to be running locally, or start it with `docker compose --prof
 | LLM timeout | `/llm-query` and `/nl-to-cypher` can take 1–3 minutes |
 | Stale API after a code change | Stop uvicorn fully and confirm port 8000 is free |
 
+## Sequence diagrams
+
+PNG images for each API flow are in [`../docs/sequence-diagrams/`](../docs/sequence-diagrams/README.md).
+
 ## Course materials
 
 - [COURSE_SETUP.md](COURSE_SETUP.md) — student setup guide

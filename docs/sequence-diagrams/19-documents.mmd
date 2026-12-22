@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant RBAC as Tenant + RBAC
+    participant Emb as EmbeddingService
+    participant Ing as document_ingestor
+    participant LLM as Ollama
+    participant N4 as Neo4j
+
+    C->>API: POST /documents/upload
+    API->>RBAC: tenant + ontology:write
+    API->>Emb: ensure_vector_index
+    API->>Ing: ingest file
+    Ing->>Ing: extract text and chunk
+    loop each chunk
+        Ing->>LLM: embed chunk
+        Ing->>Emb: nearest ontology concepts
+        Ing->>N4: DocumentSection GROUNDS_IN OntologyConcept
+    end
+    Ing-->>C: document_id and grounding stats
+
+    C->>API: POST /documents/graphrag/retrieve
+    API->>Emb: similarity search concepts
+    API->>N4: sections grounded to those concepts
+    N4-->>C: ontology hits + document sections

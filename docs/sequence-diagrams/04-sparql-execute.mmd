@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant Val as SparqlQueryValidator
+    participant Onto as HealthcareOntology
+
+    C->>API: POST /sparql {query}
+    API->>Val: run_all_checks(query)
+    alt invalid
+        Val-->>API: rejected
+        API-->>C: 4xx
+    else valid
+        API->>Val: execute_with_timeout
+        Val->>Onto: execute_sparql
+        Onto-->>API: results
+        API-->>C: {sparql, results}
+    end

@@ -1,0 +1,30 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant WF as workflows
+    participant Jobs as job_store
+    participant Eval as evaluation
+    participant Plan as planner heuristic
+    participant G as Guardrails
+    participant LS as LangSmith
+
+    C->>API: GET /enterprise/workflows
+    WF-->>C: workflow names
+
+    C->>API: POST /enterprise/workflows/run
+    API->>WF: enqueue_workflow
+    WF->>Jobs: submit
+    API-->>C: job_id
+    C->>API: GET /enterprise/jobs/{job_id}
+    Jobs-->>C: job record
+
+    C->>API: POST /enterprise/eval/run
+    loop each default case
+        Eval->>G: check_input
+        Eval->>Plan: heuristic plan
+    end
+    Eval-->>C: eval summary
+
+    C->>API: POST /enterprise/eval/langsmith-dataset
+    Eval->>LS: push DEFAULT_CASES
+    LS-->>C: dataset result

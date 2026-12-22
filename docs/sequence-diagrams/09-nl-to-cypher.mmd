@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant RL as Rate limiter
+    participant Cache as query_cache
+    participant Gen as CypherGenerator
+    participant LLM as Ollama
+    participant Val as CypherQueryValidator
+
+    C->>API: POST /nl-to-cypher {question}
+    API->>RL: check
+    API->>Cache: lookup
+    alt miss
+        Gen->>LLM: generate Cypher
+        loop up to 3 attempts
+            Gen->>Val: validate
+            Gen->>LLM: repair if invalid
+        end
+        Gen->>Cache: store
+    end
+    API-->>C: generated_cypher

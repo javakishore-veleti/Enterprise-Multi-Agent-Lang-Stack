@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant Jobs as job_store
+    participant Graph as LangGraph
+    participant Mem as KG memory
+
+    C->>API: POST /agent/query/async
+    API->>Jobs: submit agent-query
+    API-->>C: job_id, thread_id, status_url
+    Jobs->>Graph: invoke in background
+
+    C->>API: GET /agent/jobs/{job_id}
+    Jobs-->>C: job record
+
+    C->>API: GET /agent/state/{thread_id}
+    Graph-->>C: checkpoint + next nodes
+
+    C->>API: GET /agent/memory/{session_id}
+    Mem-->>C: prior context
+
+    C->>API: GET /agent/health
+    API-->>C: node list and features

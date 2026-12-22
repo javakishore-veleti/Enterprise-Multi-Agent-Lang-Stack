@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant SV as SPARQL validator
+    participant Bridge as SparqlToCypher
+    participant CV as Cypher validator
+    participant N4 as Neo4j
+
+    C->>API: POST /sparql-to-cypher {query}
+    API->>SV: run_all_checks
+    API->>Bridge: query(sparql)
+    Bridge->>Bridge: generate Cypher
+    Bridge->>N4: execute Cypher
+    N4-->>Bridge: rows
+    API->>CV: validate generated Cypher
+    opt rewritten with LIMIT
+        API->>N4: re-execute rewritten Cypher
+    end
+    API-->>C: cypher + results

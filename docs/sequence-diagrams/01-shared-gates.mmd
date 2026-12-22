@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant Auth as API key / RBAC
+    participant H as Route handler
+
+    C->>API: HTTP request
+    alt System, ontology, SPARQL, Neo4j, embedding, SHACL
+        API->>Auth: verify_api_key(X-API-Key)
+        Auth-->>API: allow or 401
+    else Agent, enterprise, documents
+        API->>Auth: require_tenant + require_permission
+        Auth-->>API: tenant/role or 401/403
+    end
+    API->>H: call handler
+    H-->>C: JSON / HTML / text

@@ -1,0 +1,37 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant RBAC as Tenant + RBAC
+    participant G as Guardrails
+    participant Graph as LangGraph
+    participant Plan as Planner
+    participant Onto as Ontology agent
+    participant Q as Query agent
+    participant V as Validation agent
+    participant HITL as Human gate
+    participant Exec as Execution
+    participant Resp as Response agent
+    participant Mem as KG memory
+
+    C->>API: POST /agent/query
+    API->>RBAC: tenant, role, API key
+    API->>API: rate limit + cost budget
+    API->>G: check_input(question)
+    API->>Mem: ensure_schema
+    API->>Graph: invoke(state)
+    Graph->>Plan: choose cypher / sparql / ontology_only
+    Graph->>Onto: hybrid retrieve + memory
+    Graph->>Q: generate query
+    Graph->>V: validate query
+    alt invalid and retries left
+        V-->>Q: repair
+    end
+    Graph->>HITL: approve if required
+    alt awaiting approval
+        HITL-->>C: interrupted + thread_id
+    else approved
+        HITL->>Exec: run SPARQL, Cypher, or concepts
+        Exec->>Resp: results
+        Resp->>Mem: save turn
+        Resp-->>C: answer, citations, trace
+    end

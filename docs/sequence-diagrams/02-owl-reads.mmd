@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant Onto as HealthcareOntology
+    participant OWL as healthcare_ontology.owl
+
+    C->>API: GET /classes or /patients or /stats ...
+    API->>Onto: get_ontology()
+    Onto->>OWL: load OWL if needed
+    OWL-->>Onto: graph
+    Onto-->>API: classes, individuals, or relations
+    API-->>C: JSON

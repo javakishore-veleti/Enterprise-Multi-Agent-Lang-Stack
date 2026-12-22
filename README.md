@@ -146,8 +146,13 @@ cd health_care_ontology_app
 pytest
 ```
 
+## Sequence diagrams
+
+API request flows are saved as PNG images in [`docs/sequence-diagrams/`](docs/sequence-diagrams/README.md).
+
 ## Further reading
 
+- [`docs/sequence-diagrams/README.md`](docs/sequence-diagrams/README.md) — sequence diagram images for each API flow
 - [`health_care_ontology_app/readme.md`](health_care_ontology_app/readme.md) — application setup and API notes
 - [`health_care_ontology_app/system_design.md`](health_care_ontology_app/system_design.md) — architecture reference
 - [`health_care_ontology_app/COURSE_SETUP.md`](health_care_ontology_app/COURSE_SETUP.md) — student setup guide

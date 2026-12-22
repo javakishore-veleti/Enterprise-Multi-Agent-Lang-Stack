@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI
+    participant G as Guardrails
+    participant Hyb as hybrid_retrieve
+    participant Emb as Embeddings
+    participant Onto as OWL
+    participant N4 as Neo4j
+
+    C->>API: POST /enterprise/guardrails/check
+    API->>G: check_input(text)
+    G-->>C: allowed, flags, redacted text
+
+    C->>API: POST /enterprise/hybrid-search
+    API->>Hyb: query, top_k
+    Hyb->>Emb: vector search
+    Hyb->>Onto: keyword match
+    Hyb->>N4: neighborhood expand
+    Hyb->>Hyb: reciprocal rank fusion
+    Hyb-->>C: fused results
