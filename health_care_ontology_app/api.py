@@ -5,6 +5,8 @@ Run:
     uvicorn api:app --reload --host 127.0.0.1 --port 8000
 """
 
+from contextlib import asynccontextmanager
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -18,7 +20,28 @@ from routers import agent, clinical, doctors, embedding, enterprise, neo4j, onto
 logger = setup_logging()
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    from core.query_cache import query_cache
+    from enterprise.observability import configure_observability
+
+    query_cache.ttl_seconds = float(settings["query_cache_ttl_seconds"])
+    obs = configure_observability()
+    logger.info(
+        "Starting %s v%s [%s] query_cache_ttl=%ss llm_rate_limit=%s/min observability=%s",
+        settings["app_name"],
+        settings["app_version"],
+        settings["environment"],
+        settings["query_cache_ttl_seconds"],
+        settings["llm_rate_limit_per_minute"],
+        obs,
+    )
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings["app_name"],
     description="""
 Healthcare Ontology Platform — Udemy course project.
@@ -57,24 +80,6 @@ app.include_router(shacl.router)
 app.include_router(agent.router)
 app.include_router(enterprise.router)
 app.include_router(documents.router)
-
-
-@app.on_event("startup")
-def on_startup():
-    from core.query_cache import query_cache
-    from enterprise.observability import configure_observability
-
-    query_cache.ttl_seconds = float(settings["query_cache_ttl_seconds"])
-    obs = configure_observability()
-    logger.info(
-        "Starting %s v%s [%s] query_cache_ttl=%ss llm_rate_limit=%s/min observability=%s",
-        settings["app_name"],
-        settings["app_version"],
-        settings["environment"],
-        settings["query_cache_ttl_seconds"],
-        settings["llm_rate_limit_per_minute"],
-        obs,
-    )
 
 
 if __name__ == "__main__":
