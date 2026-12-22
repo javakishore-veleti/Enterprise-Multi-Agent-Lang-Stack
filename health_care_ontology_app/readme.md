@@ -237,7 +237,7 @@ Neo4j still needs to be running locally, or start it with `docker compose --prof
 
 ## Sequence diagrams
 
-PNG images for each API flow are in [`../docs/sequence-diagrams/`](../docs/sequence-diagrams/README.md).
+API sequence diagrams are in the repository [`README.md`](../README.md#api-sequence-diagrams), grouped by API section.
 
 ## Course materials
 

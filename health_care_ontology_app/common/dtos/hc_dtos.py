@@ -23,6 +23,7 @@ class HcAgentCtx:
         self.req = HcAgentReq()
         self.resp = HcAgentResp()
         self.checkpointer: Any = None
+        self.compiled_graph: Any = None
 
     def to_dict(self):
         return {
