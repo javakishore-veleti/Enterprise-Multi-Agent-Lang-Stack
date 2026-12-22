@@ -1,0 +1,49 @@
+export interface HealthResponse {
+  status: string;
+}
+
+export interface OntologyStats {
+  classes: number;
+  individuals: number;
+  object_properties: number;
+  data_properties: number;
+}
+
+export interface EmbeddingHealth {
+  status: string;
+  model: string;
+  dimensions: number;
+}
+
+export type SyncStatus = 'success' | 'completed_with_errors' | 'error';
+export type SyncMode = 'incremental' | 'full';
+
+/** One row of embedding_sync_log.json, as returned by GET /embedding/sync/log. */
+export interface SyncRun {
+  id: string;
+  started_at: string;
+  finished_at: string;
+  duration_seconds: number;
+  mode: SyncMode;
+  status: SyncStatus;
+  total_documents: number | null;
+  processed: number;
+  failed: number;
+  skipped: number;
+  error: string | null;
+}
+
+export interface SyncLogResponse {
+  runs: SyncRun[];
+}
+
+/** Response of POST /embedding/sync. */
+export interface SyncRunResponse {
+  sync_id: string;
+  status: SyncStatus;
+  processed: number;
+  failed: number;
+  skipped: number;
+  incremental: boolean;
+  duration_seconds: number;
+}

@@ -1,0 +1,245 @@
+// ---------------------------------------------------------------------------
+// Healthcare Ontology Admin — design tokens and shared components.
+// Palette: saturated blues, indigo and teal. No grays, no blacks, no pale tints.
+// ---------------------------------------------------------------------------
+
+:root {
+  --c-brand-900: #1e3a8a;      // top bar, canvas
+  --c-brand-800: #1e40af;
+  --c-brand-700: #1d4ed8;
+  --c-indigo-800: #3730a3;     // canvas accent
+  --c-indigo-900: #312e81;
+  --c-teal-700: #0f766e;       // sidebar
+  --c-teal-600: #0d9488;
+  --c-teal-500: #14b8a6;
+  --c-ink: #1e1b4b;            // body text on white surfaces
+  --c-ink-soft: #3730a3;
+  --c-surface: #ffffff;
+  --c-line: #6366f1;           // borders and dividers (indigo, not gray)
+  --c-success: #047857;
+  --c-warning: #b45309;
+  --c-danger: #b91c1c;
+  --c-info: #1d4ed8;
+  --radius: 14px;
+  --shadow: 0 10px 30px rgba(30, 27, 75, 0.25);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+  color: var(--c-ink);
+  background:
+    radial-gradient(1200px 600px at 90% -10%, rgba(20, 184, 166, 0.35), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(99, 102, 241, 0.45), transparent 60%),
+    linear-gradient(160deg, var(--c-brand-900) 0%, var(--c-indigo-900) 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; color: var(--c-ink); }
+p { margin: 0; }
+
+a { color: var(--c-brand-700); }
+
+// ----- Buttons -------------------------------------------------------------
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+
+  &:active:not(:disabled) { transform: translateY(1px); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  &:focus-visible { outline: 3px solid var(--c-teal-500); outline-offset: 2px; }
+
+  &--primary { background: var(--c-brand-700); color: #fff; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35); }
+  &--primary:hover:not(:disabled) { background: var(--c-brand-800); }
+  &--accent { background: var(--c-teal-600); color: #fff; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35); }
+  &--accent:hover:not(:disabled) { background: var(--c-teal-700); }
+  &--outline { background: #fff; color: var(--c-brand-700); border-color: var(--c-brand-700); }
+  &--outline:hover:not(:disabled) { background: var(--c-brand-700); color: #fff; }
+}
+
+// ----- Cards ---------------------------------------------------------------
+.card {
+  background: var(--c-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px 24px;
+  border-top: 4px solid var(--c-teal-500);
+
+  &--blue { border-top-color: var(--c-brand-700); }
+  &--indigo { border-top-color: var(--c-indigo-800); }
+  &--teal { border-top-color: var(--c-teal-600); }
+  &--success { border-top-color: var(--c-success); }
+  &--danger { border-top-color: var(--c-danger); }
+  &--warning { border-top-color: var(--c-warning); }
+}
+
+.card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.card-subtitle {
+  color: var(--c-ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+// ----- Page header ---------------------------------------------------------
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  color: #fff;
+
+  h1 { color: #fff; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; }
+  .page-header__lead { color: #e0e7ff; margin-top: 6px; font-size: 0.97rem; }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--c-teal-500);
+    margin-bottom: 6px;
+  }
+}
+
+// ----- Badges --------------------------------------------------------------
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+
+  &--success { background: var(--c-success); }
+  &--warning { background: var(--c-warning); }
+  &--danger { background: var(--c-danger); }
+  &--info { background: var(--c-info); }
+  &--accent { background: var(--c-teal-600); }
+  &--indigo { background: var(--c-indigo-800); }
+}
+
+// ----- Banners (inline feedback messages) ----------------------------------
+.banner {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 18px;
+  border-radius: 12px;
+  color: #fff;
+  margin-bottom: 20px;
+  box-shadow: 0 6px 18px rgba(30, 27, 75, 0.25);
+
+  strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+  span { font-size: 0.93rem; line-height: 1.45; }
+  &__icon { font-size: 1.25rem; line-height: 1; margin-top: 2px; }
+
+  &--success { background: var(--c-success); }
+  &--warning { background: var(--c-warning); }
+  &--danger { background: var(--c-danger); }
+  &--info { background: var(--c-info); }
+}
+
+// ----- Tables --------------------------------------------------------------
+.table-wrap { overflow-x: auto; border-radius: 10px; }
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.92rem;
+
+  th {
+    text-align: left;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #fff;
+    background: var(--c-indigo-800);
+    padding: 11px 12px;
+    white-space: nowrap;
+    &:first-child { border-top-left-radius: 10px; }
+    &:last-child { border-top-right-radius: 10px; }
+  }
+
+  td {
+    padding: 12px;
+    border-bottom: 1px solid #c7d2fe;
+    vertical-align: middle;
+  }
+
+  tbody tr:hover td { background: #eef2ff; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+// ----- Empty and loading states -------------------------------------------
+.empty-state {
+  text-align: center;
+  padding: 36px 20px;
+  border: 2px dashed var(--c-line);
+  border-radius: 12px;
+  color: var(--c-ink-soft);
+
+  strong { display: block; color: var(--c-ink); font-size: 1.02rem; margin-bottom: 6px; }
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: #c7d2fe;
+  overflow: hidden;
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, var(--c-teal-500), var(--c-brand-700));
+    border-radius: 999px;
+    animation: slide 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+// ----- Responsive helpers --------------------------------------------------
+.grid { display: grid; gap: 20px; }
+.grid--kpi { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+@media (max-width: 720px) {
+  .page-header h1 { font-size: 1.4rem; }
+}

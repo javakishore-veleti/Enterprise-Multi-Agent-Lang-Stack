@@ -18,7 +18,7 @@ from agents.nodes.response import rejected_node, respond_failed_node, response_n
 from agents.nodes.validation import route_after_validation, validation_node
 from agents.state import AgentState
 
-from health_care_ontology_app.common.dtos.hc_dtos import HcAgentCtx
+from common.dtos.hc_dtos import HcAgentCtx
 
 logger = logging.getLogger("healthcare_ontology.agent")
 

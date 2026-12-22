@@ -42,7 +42,7 @@ class AgentState(TypedDict, total=False):
 
     # Query Generation
     draft_query: str
-    query_attemps: int
+    query_attempts: int
 
     # Validation
     validation_ok: bool

@@ -1,0 +1,26 @@
+<header class="topbar">
+  <a class="brand" routerLink="/dashboard" aria-label="Healthcare Ontology Admin home">
+    <span class="brand__mark" aria-hidden="true">HO</span>
+    <span class="brand__text">
+      <strong>Healthcare Ontology</strong>
+      <small>Admin Console</small>
+    </span>
+  </a>
+
+  <nav class="topnav" aria-label="Main">
+    <a class="topnav__item" routerLink="/dashboard" routerLinkActive="is-active">
+      <span aria-hidden="true">&#9632;</span> Dashboard
+    </a>
+    <a class="topnav__item" routerLink="/data-management" routerLinkActive="is-active">
+      <span aria-hidden="true">&#9679;</span> Data Management
+    </a>
+  </nav>
+</header>
+
+<main class="content">
+  <router-outlet />
+</main>
+
+<footer class="footer">
+  Healthcare Ontology Admin · connected to the FastAPI service on port 8000
+</footer>

@@ -33,6 +33,18 @@ def get_settings():
         "data_dir": data_dir,
         "sample_instances_dir": str(Path(data_dir) / "sample_instances"),
         "validation_reports_dir": reports_dir,
+        "embedding_sync_log_path": os.getenv(
+            "EMBEDDING_SYNC_LOG_PATH",
+            str(Path(data_dir) / "embedding_sync_log.json"),
+        ),
+        "cors_origins": [
+            o.strip()
+            for o in os.getenv(
+                "CORS_ORIGINS",
+                "http://localhost:4200,http://127.0.0.1:4200",
+            ).split(",")
+            if o.strip()
+        ],
         "shacl_validation_mode": validation_mode,
         "ollama_model": os.getenv("OLLAMA_MODEL", "qwen2.5:latest"),
         "embedding_model": os.getenv("EMBEDDING_MODEL", "nomic-embed-text:latest"),

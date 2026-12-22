@@ -1,0 +1,92 @@
+:host { display: flex; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 28px;
+  min-height: 68px;
+  background: linear-gradient(90deg, #1e3a8a 0%, #3730a3 100%);
+  border-bottom: 3px solid var(--c-teal-500);
+  box-shadow: 0 4px 18px rgba(30, 27, 75, 0.35);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  text-decoration: none;
+
+  &__mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--c-teal-500);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    strong { font-size: 1.02rem; }
+    small { color: #c7d2fe; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  }
+}
+
+.topnav {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    color: #e0e7ff;
+    text-decoration: none;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    span { color: var(--c-teal-500); font-size: 0.8rem; }
+    &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+    &.is-active {
+      background: #fff;
+      color: var(--c-brand-900);
+      span { color: var(--c-teal-600); }
+    }
+    &:focus-visible { outline: 3px solid var(--c-teal-500); outline-offset: 2px; }
+  }
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+.footer {
+  text-align: center;
+  color: #c7d2fe;
+  font-size: 0.82rem;
+  padding: 18px;
+}
+
+@media (max-width: 720px) {
+  .topbar { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
+  .topnav { width: 100%; margin-left: 0; }
+  .topnav__item { flex: 1; justify-content: center; }
+  .content { padding: 20px 16px 32px; }
+}

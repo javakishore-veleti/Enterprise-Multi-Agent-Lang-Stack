@@ -225,3 +225,7 @@ __marimo__/
 # macOS
 .DS_Store
 **/.DS_Store
+
+# Embedding sync history (runtime data, written by /embedding/sync)
+embedding_sync_log.json
+health_care_ontology_app/data/embedding_sync_log.json
