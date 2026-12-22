@@ -229,3 +229,6 @@ __marimo__/
 # Embedding sync history (runtime data, written by /embedding/sync)
 embedding_sync_log.json
 health_care_ontology_app/data/embedding_sync_log.json
+
+# Local ops state (PIDs and logs written by scripts/ops.mjs)
+.ops/

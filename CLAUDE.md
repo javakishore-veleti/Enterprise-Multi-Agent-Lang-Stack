@@ -28,6 +28,11 @@ streamlit run streamlit_app.py
 # Angular admin console (API must be running; CORS allows http://localhost:4200)
 cd ../Portals/health_care_ontology_admin && npm install && npx ng serve   # Node 22.22+ required
 
+# Local ops from the repo root (root package.json; logic in scripts/ops.mjs, state in gitignored .ops/)
+npm run local:middleware:all:start   # FastAPI on :8000 (waits until it responds)
+npm run local:portals:all:start      # every Portals/* Angular app, :4200+ (needs Node 22.22.3+; finds an nvm or Homebrew install automatically, or set PORTAL_NODE_BIN)
+npm run local:<portals|middleware>:all:status | :stop
+
 # Docker (Neo4j is optional via --profile neo4j)
 docker compose -f docker_compose.yaml up --build
 ```

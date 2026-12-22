@@ -1,11 +1,15 @@
 {
-  "name": "enterprise-multi-agent-lang-stack",
+  "name": "enterprise-multi-agent-lang-stack-ops",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Local operations scripts for the Enterprise Multi-Agent Lang Stack. Starts and stops the Angular portals and the FastAPI middleware. Application dependencies live in each app's own manifest.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "local:portals:all:start": "node scripts/ops.mjs portals start",
+    "local:portals:all:stop": "node scripts/ops.mjs portals stop",
+    "local:portals:all:status": "node scripts/ops.mjs portals status",
+    "local:middleware:all:start": "node scripts/ops.mjs middleware start",
+    "local:middleware:all:stop": "node scripts/ops.mjs middleware stop",
+    "local:middleware:all:status": "node scripts/ops.mjs middleware status"
   },
-  "author": "",
   "license": "ISC"
 }
