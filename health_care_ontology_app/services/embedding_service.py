@@ -61,7 +61,8 @@ class EmbeddingService:
                 ),
 
                 os.getenv(
-                    "NEO4J_PASSWORD"
+                    "NEO4J_PASSWORD",
+                    ""
                 )
             )
         )
@@ -70,7 +71,7 @@ class EmbeddingService:
 
             "NEO4J_DATABASE",
 
-            "HC"
+            "neo4j"
         )
 
     # =================================================

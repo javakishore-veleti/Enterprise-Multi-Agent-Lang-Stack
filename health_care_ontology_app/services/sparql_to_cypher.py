@@ -705,7 +705,9 @@ MATCH ({subject})
 
                 os.getenv(
 
-                    "NEO4J_PASSWORD"
+                    "NEO4J_PASSWORD",
+
+                    ""
                 )
             )
         )

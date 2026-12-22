@@ -47,14 +47,15 @@ class Neo4jExporter:
                 ),
 
                 os.getenv(
-                    "NEO4J_PASSWORD"
+                    "NEO4J_PASSWORD",
+                    ""
                 )
             )
         )
 
         self.database = os.getenv(
             "NEO4J_DATABASE",
-            "HC"
+            "neo4j"
         )
 
     # ==========================================
