@@ -4,6 +4,7 @@ import type { SidebarItem } from './layout/section-layout';
 const DATA_MANAGEMENT_NAV: SidebarItem[] = [
   { label: 'Embeddings Sync', route: 'embeddings-sync', hint: 'Vector index for concepts' },
   { label: 'Neo4j Graph Load', route: 'neo4j-load', hint: 'Ontology individuals and relations' },
+  { label: 'Patient Schemas', route: 'patient-schemas', hint: 'Multi-million patient Neo4j schemas' },
 ];
 
 const HEALTHCARE_ONTOLOGY_NAV: SidebarItem[] = [
@@ -35,6 +36,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/data-management/embeddings-sync/embeddings-sync').then(
             (m) => m.EmbeddingsSync,
+          ),
+      },
+      {
+        path: 'patient-schemas',
+        title: 'Patient Schemas · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/data-management/patient-schemas/patient-schemas').then(
+            (m) => m.PatientSchemas,
           ),
       },
       {

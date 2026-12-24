@@ -19,8 +19,8 @@ import { Neo4jSchemaKey, Neo4jSchemaStatus } from '../core/models';
         Checking {{ title() }}…
       </div>
     } @else if (error(); as message) {
-      <div class="banner banner--danger" role="alert">
-        <span class="banner__icon" aria-hidden="true">!</span>
+      <div class="banner banner--info" role="status">
+        <span class="banner__icon" aria-hidden="true">i</span>
         <div>
           <strong>Could not check {{ title() }}</strong>
           <span>{{ message }}</span>
