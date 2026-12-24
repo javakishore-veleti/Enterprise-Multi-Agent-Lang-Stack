@@ -12,6 +12,8 @@ import {
   OntologyModel,
   Patient,
   PatientDiagnoses,
+  Neo4jPatientCriteria,
+  Neo4jPatientSearchResponse,
   PatientSearchCriteria,
   PatientSearchResponse,
   PatientTreatments,
@@ -143,6 +145,16 @@ export class ApiService {
       if (value) params = params.set(key, value);
     }
     return this.http.get<PatientSearchResponse>(this.url('/v2/patients/search'), this.options(params));
+  }
+
+  /** Searches multi-million Patient nodes in Neo4j. Server caps the result at 1000 rows. */
+  searchNeo4jPatients(criteria: Partial<Neo4jPatientCriteria>): Observable<Neo4jPatientSearchResponse> {
+    let params = new HttpParams();
+    for (const key of ['patient_id', 'name', 'branch_code', 'gender', 'department', 'treatment', 'diagnosis'] as const) {
+      const value = criteria[key]?.trim();
+      if (value) params = params.set(key, value);
+    }
+    return this.http.get<Neo4jPatientSearchResponse>(this.url('/v2/neo4j/patients/search'), this.options(params));
   }
 
   /** Turns an HTTP failure into a message a non-developer can act on. */

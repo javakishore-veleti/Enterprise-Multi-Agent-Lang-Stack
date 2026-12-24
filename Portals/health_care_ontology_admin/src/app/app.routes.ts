@@ -37,8 +37,9 @@ const PATIENTS_NAV: SidebarItem[] = [
     children: [
       { label: 'Generate Patients Data', route: 'generate-patients-data', hint: 'Criteria from the OWL' },
       { label: 'Create Patients Graph', route: 'create-patients-graph', hint: 'Batches and criteria' },
+      { label: 'Multi-Million Patients Search', route: 'multi-million-search', hint: 'Search the Neo4j patient graph' },
       { label: 'Populate', route: 'populate', hint: 'Load staged patient batches into Neo4j' },
-      { label: 'Multi-Million Patients Staging Datasets', route: 'batches-by-date', hint: 'Staged batch folders, filtered by date' },
+      { label: 'Multi-Million Patients Staging Datasets', route: 'multi-million-staging-datasets', hint: 'Staged batch folders, filtered by date' },
     ],
   },
 ];
@@ -122,13 +123,21 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'multi-million-search',
+        title: 'Multi-Million Patients Search · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/multi-million-search/multi-million-search').then(
+            (m) => m.MultiMillionSearch,
+          ),
+      },
+      {
         path: 'populate',
         title: 'Populate · Healthcare Ontology Admin',
         loadComponent: () =>
           import('./pages/healthcare-ontology/populate/populate').then((m) => m.Populate),
       },
       {
-        path: 'batches-by-date',
+        path: 'multi-million-staging-datasets',
         title: 'Multi-Million Patients Staging Datasets · Healthcare Ontology Admin',
         loadComponent: () =>
           import('./pages/healthcare-ontology/batches-by-date/batches-by-date').then((m) => m.BatchesByDate),
@@ -141,7 +150,8 @@ export const routes: Routes = [
   { path: 'data-management/generate-patients-data', redirectTo: 'patients/generate-patients-data' },
   { path: 'data-management/create-patients-graph', redirectTo: 'patients/create-patients-graph' },
   { path: 'data-management/populate', redirectTo: 'patients/populate' },
-  { path: 'data-management/batches-by-date', redirectTo: 'patients/batches-by-date' },
+  { path: 'data-management/batches-by-date', redirectTo: 'patients/multi-million-staging-datasets' },
+  { path: 'patients/batches-by-date', redirectTo: 'patients/multi-million-staging-datasets' },
   { path: 'healthcare-ontology', pathMatch: 'full', redirectTo: 'data-management/knowledge-base' },
   { path: 'healthcare-ontology/knowledge-base', redirectTo: 'data-management/knowledge-base' },
   { path: 'healthcare-ontology/:page', redirectTo: 'patients/:page' },

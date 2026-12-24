@@ -82,6 +82,8 @@ import { BatchTable } from '../../../shared/batch-table';
       } @else if (searched() && !searchError()) {
         <app-batch-table
           [items]="items()"
+          [selectable]="true"
+          [(selected)]="selected"
           emptyTitle="No folders match"
           emptyText="Try a wider date range or set the status to All." />
       }
@@ -114,6 +116,7 @@ export class BatchesByDate implements OnInit {
   readonly status = signal<BatchStatusFilter>('all');
 
   readonly loading = signal(false);
+  readonly selected = signal<string[]>([]);
   readonly searched = signal(false);
   readonly searchError = signal<string | null>(null);
   readonly validationError = signal<string | null>(null);

@@ -261,3 +261,35 @@ export interface PatientSearchCriteria {
   blood_group: string;
   diagnosis: string;
 }
+
+export interface Neo4jPatientRow {
+  patient_id: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  branch_code: string | null;
+  admitted_on: string | null;
+  department: string | null;
+  treatment: string | null;
+  record_type: string | null;
+  diagnosis_code: string | null;
+  diagnosis_name: string | null;
+}
+
+export interface Neo4jPatientSearchResponse {
+  max_rows: number;
+  returned: number;
+  truncated: boolean;
+  items: Neo4jPatientRow[];
+}
+
+export interface Neo4jPatientCriteria {
+  patient_id: string;
+  name: string;
+  branch_code: string;
+  gender: string;
+  department: string;
+  treatment: string;
+  diagnosis: string;
+}

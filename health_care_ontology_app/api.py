@@ -21,6 +21,7 @@ from routers import v2_patients_data
 from routers import v2_ontology_embeddings
 from routers import v2_generation
 from routers import v2_patients_search
+from routers import v2_neo4j_patients_search
 
 logger = setup_logging()
 settings = get_settings()
@@ -97,6 +98,7 @@ app.include_router(v2_patients_data.router)
 app.include_router(v2_ontology_embeddings.router)
 app.include_router(v2_generation.router)
 app.include_router(v2_patients_search.router)
+app.include_router(v2_neo4j_patients_search.router)
 
 
 if __name__ == "__main__":

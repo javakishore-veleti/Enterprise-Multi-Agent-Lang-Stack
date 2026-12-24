@@ -7,6 +7,8 @@ import { Patient, PatientDiagnoses, PatientSearchResponse, PatientTreatments } f
 
 const PAGE_SIZE = 20;
 
+type ColumnKey = 'name' | 'record' | 'blood_group';
+
 @Component({
   selector: 'app-patient-data',
   imports: [DecimalPipe],
@@ -82,10 +84,25 @@ const PAGE_SIZE = 20;
             <table class="data-table">
               <thead>
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Record</th>
-                  <th scope="col">Blood group</th>
+                  @for (col of columns; track col.key) {
+                    <th scope="col" [attr.aria-sort]="ariaSort(col.key)">
+                      <button type="button" class="sort" (click)="sortBy(col.key)">
+                        {{ col.label }} <span aria-hidden="true">{{ sortIndicator(col.key) }}</span>
+                      </button>
+                    </th>
+                  }
                   <th scope="col"><span class="sr-only">Action</span></th>
+                </tr>
+                <tr class="filter-row">
+                  @for (col of columns; track col.key) {
+                    <th scope="col">
+                      <input type="search" class="col-search" [attr.aria-label]="'Search ' + col.label"
+                             placeholder="Search {{ col.label.toLowerCase() }}"
+                             [value]="colFilters()[col.key]"
+                             (input)="setColFilter(col.key, $any($event.target).value)" />
+                    </th>
+                  }
+                  <th scope="col"></th>
                 </tr>
               </thead>
               <tbody>
@@ -103,7 +120,7 @@ const PAGE_SIZE = 20;
 
           <nav class="pager" aria-label="Patient list pages">
             <button class="btn btn--outline" type="button" (click)="setPage(page() - 1)" [disabled]="page() <= 1">Previous</button>
-            <span>Page {{ page() }} of {{ pageCount() }}</span>
+            <span>Page {{ page() }} of {{ pageCount() }} · {{ viewRows().length | number }} rows</span>
             <button class="btn btn--outline" type="button" (click)="setPage(page() + 1)" [disabled]="page() >= pageCount()">Next</button>
           </nav>
         }
@@ -156,6 +173,10 @@ const PAGE_SIZE = 20;
     .detail { margin-top: 16px; }
     .plain { margin: 0 0 12px; padding-left: 18px; }
     tr.is-active td { background: #eef2ff; }
+    .sort { all: unset; cursor: pointer; font-weight: 700; }
+    .sort:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+    .filter-row th { padding-top: 4px; }
+    .col-search { width: 100%; box-sizing: border-box; padding: 4px 8px; font: inherit; font-size: 0.82rem; border: 1px solid #cbd5e1; border-radius: 6px; }
     @media (max-width: 800px) { .criteria__fields { grid-template-columns: 1fr; } }
   `],
 })
@@ -170,12 +191,34 @@ export class PatientData implements OnInit {
   readonly error = signal<string | null>(null);
   readonly result = signal<PatientSearchResponse | null>(null);
 
+  readonly columns: { key: ColumnKey; label: string }[] = [
+    { key: 'name', label: 'Name' },
+    { key: 'record', label: 'Record' },
+    { key: 'blood_group', label: 'Blood group' },
+  ];
+  readonly colFilters = signal<Record<ColumnKey, string>>({ name: '', record: '', blood_group: '' });
+  readonly sortKey = signal<ColumnKey | null>(null);
+  readonly sortDir = signal<'asc' | 'desc'>('asc');
+
+  /** Rows after the per-column search and the sort, before paging. */
+  readonly viewRows = computed(() => {
+    const filters = this.colFilters();
+    const rows = (this.result()?.items ?? []).filter((p) =>
+      this.cellText(p, 'name').includes(filters.name.trim().toLowerCase()) &&
+      this.cellText(p, 'record').includes(filters.record.trim().toLowerCase()) &&
+      this.cellText(p, 'blood_group').includes(filters.blood_group.trim().toLowerCase()),
+    );
+    const key = this.sortKey();
+    if (!key) return rows;
+    const dir = this.sortDir() === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => this.cellText(a, key).localeCompare(this.cellText(b, key)) * dir);
+  });
+
   readonly page = signal(1);
-  readonly pageCount = computed(() => Math.max(1, Math.ceil((this.result()?.items.length ?? 0) / PAGE_SIZE)));
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.viewRows().length / PAGE_SIZE)));
   readonly pageItems = computed(() => {
-    const items = this.result()?.items ?? [];
     const start = (this.page() - 1) * PAGE_SIZE;
-    return items.slice(start, start + PAGE_SIZE);
+    return this.viewRows().slice(start, start + PAGE_SIZE);
   });
 
   readonly selected = signal<string | null>(null);
@@ -238,6 +281,36 @@ export class PatientData implements OnInit {
         this.detailLoading.set(false);
       },
     });
+  }
+
+  setColFilter(key: ColumnKey, value: string): void {
+    this.colFilters.update((f) => ({ ...f, [key]: value }));
+    this.page.set(1);
+  }
+
+  sortBy(key: ColumnKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortKey.set(key);
+      this.sortDir.set('asc');
+    }
+    this.page.set(1);
+  }
+
+  ariaSort(key: ColumnKey): 'ascending' | 'descending' | 'none' {
+    if (this.sortKey() !== key) return 'none';
+    return this.sortDir() === 'asc' ? 'ascending' : 'descending';
+  }
+
+  sortIndicator(key: ColumnKey): string {
+    if (this.sortKey() !== key) return '↕';
+    return this.sortDir() === 'asc' ? '▲' : '▼';
+  }
+
+  private cellText(p: Patient, key: ColumnKey): string {
+    const value = key === 'name' ? this.fullName(p) : key === 'record' ? p.name : p.blood_group || '';
+    return value.toLowerCase();
   }
 
   fullName(p: Patient): string {

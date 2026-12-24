@@ -174,7 +174,7 @@ const JOB_LABELS: Record<PopulateJobStatus, { text: string; css: string }> = {
     </section>
   `,
   styles: `
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 20px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 20px; }
     .facts { display: grid; gap: 10px; margin: 0 0 16px; }
     .facts div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .facts dt { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: #0f766e; font-weight: 700; min-width: 140px; }
@@ -195,7 +195,6 @@ const JOB_LABELS: Record<PopulateJobStatus, { text: string; css: string }> = {
     .listing__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
     .listing__actions { display: flex; align-items: center; gap: 12px; }
     .selected-count { font-weight: 700; color: #312e81; background: #e0e7ff; padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; }
-    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
   `,
 })
 export class Populate implements OnInit {
