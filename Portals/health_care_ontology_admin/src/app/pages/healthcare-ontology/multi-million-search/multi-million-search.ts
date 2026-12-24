@@ -1,10 +1,11 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
+
 import { ApiService } from '../../../core/api.service';
 import {
   Neo4jPatientCriteria,
-  Neo4jPatientDetail,
   Neo4jPatientRow,
   Neo4jPatientSearchResponse,
 } from '../../../core/models';
@@ -15,7 +16,7 @@ type ColumnKey = keyof Neo4jPatientRow;
 
 @Component({
   selector: 'app-multi-million-search',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, RouterLink],
   template: `
     <header class="page-header">
       <div>
@@ -102,13 +103,14 @@ type ColumnKey = keyof Neo4jPatientRow;
               </thead>
               <tbody>
                 @for (row of pageItems(); track $index) {
-                  <tr [class.is-active]="selectedId() === row.patient_id">
+                  <tr>
                     @for (col of columns; track col.key) {
                       <td>{{ row[col.key] || '—' }}</td>
                     }
                     <td>
-                      <button class="btn btn--outline" type="button" [disabled]="!row.patient_id"
-                              (click)="openPatient(row.patient_id!)">View</button>
+                      @if (row.patient_id) {
+                        <a class="btn btn--outline" [routerLink]="['/patients/multi-million-search', row.patient_id]">View</a>
+                      }
                     </td>
                   </tr>
                 }
@@ -125,35 +127,6 @@ type ColumnKey = keyof Neo4jPatientRow;
       </section>
     }
 
-    @if (selectedId(); as id) {
-      <section class="card card--teal detail" aria-live="polite" aria-labelledby="detail-title">
-        <div class="results__head">
-          <h2 id="detail-title" class="card-title">Patient {{ id }}</h2>
-          <button class="btn btn--outline" type="button" (click)="closeDetail()">Close</button>
-        </div>
-        @if (detailLoading()) {
-          <p class="card-subtitle">Loading patient…</p>
-        } @else if (detailError(); as message) {
-          <div class="banner banner--info" role="status"><span class="banner__icon" aria-hidden="true">i</span><div><strong>Details unavailable</strong><span>{{ message }}</span></div></div>
-        } @else if (detail(); as d) {
-          <dl class="facts">
-            @for (f of detailFields; track f.key) {
-              <div><dt>{{ f.label }}</dt><dd>{{ d[f.key] || '—' }}</dd></div>
-            }
-          </dl>
-          <h3>Diagnoses</h3>
-          @if (!d.diagnoses.length) {
-            <p class="card-subtitle">No diagnoses recorded.</p>
-          } @else {
-            <ul class="plain">
-              @for (dx of d.diagnoses; track $index) {
-                <li><strong>{{ dx.name || '—' }}</strong> {{ dx.code ? '(' + dx.code + ')' : '' }}</li>
-              }
-            </ul>
-          }
-        }
-      </section>
-    }
   `,
   styles: [`
     .criteria { margin-bottom: 16px; }
@@ -168,12 +141,6 @@ type ColumnKey = keyof Neo4jPatientRow;
     .sort:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
     .filter-row th { padding-top: 4px; }
     .col-search { width: 100%; box-sizing: border-box; padding: 4px 8px; font: inherit; font-size: 0.82rem; border: 1px solid #cbd5e1; border-radius: 6px; }
-    .detail { margin-top: 16px; }
-    .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 12px 0 16px; }
-    .facts div { display: grid; gap: 2px; }
-    .facts dt { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: #0f766e; font-weight: 700; }
-    .facts dd { margin: 0; color: #1e1b4b; }
-    .plain { margin: 0 0 12px; padding-left: 18px; }
     tr.is-active td { background: #eef2ff; }
     @media (max-width: 900px) { .criteria__fields { grid-template-columns: 1fr 1fr; } }
   `],
@@ -237,48 +204,6 @@ export class MultiMillionSearch {
     const start = (this.page() - 1) * PAGE_SIZE;
     return this.viewRows().slice(start, start + PAGE_SIZE);
   });
-
-  readonly selectedId = signal<string | null>(null);
-  readonly detail = signal<Neo4jPatientDetail | null>(null);
-  readonly detailLoading = signal(false);
-  readonly detailError = signal<string | null>(null);
-
-  readonly detailFields: { key: keyof Neo4jPatientDetail; label: string }[] = [
-    { key: 'patient_id', label: 'Patient ID' },
-    { key: 'first_name', label: 'First name' },
-    { key: 'last_name', label: 'Last name' },
-    { key: 'date_of_birth', label: 'Date of birth' },
-    { key: 'gender', label: 'Gender' },
-    { key: 'branch_code', label: 'Branch' },
-    { key: 'admitted_on', label: 'Admitted on' },
-    { key: 'department', label: 'Department' },
-    { key: 'treatment', label: 'Treatment' },
-    { key: 'record_type', label: 'Record type' },
-  ];
-
-  openPatient(patientId: string): void {
-    this.selectedId.set(patientId);
-    this.detail.set(null);
-    this.detailError.set(null);
-    this.detailLoading.set(true);
-    this.svc.getNeo4jPatient(patientId).subscribe({
-      next: (d) => {
-        if (this.selectedId() !== patientId) return;
-        this.detail.set(d);
-        this.detailLoading.set(false);
-      },
-      error: (e: unknown) => {
-        if (this.selectedId() !== patientId) return;
-        this.detailError.set(ApiService.errorMessage(e, this.svc.baseUrl));
-        this.detailLoading.set(false);
-      },
-    });
-  }
-
-  closeDetail(): void {
-    this.selectedId.set(null);
-    this.detail.set(null);
-  }
 
   setCriterion(key: keyof Neo4jPatientCriteria, value: string): void {
     this.criteria.update((c) => ({ ...c, [key]: value }));

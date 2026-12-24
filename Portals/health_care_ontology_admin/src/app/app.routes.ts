@@ -123,6 +123,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'multi-million-search/:patientId',
+        title: 'Patient details · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/multi-million-patient-details/multi-million-patient-details').then(
+            (m) => m.MultiMillionPatientDetails,
+          ),
+      },
+      {
         path: 'multi-million-search',
         title: 'Multi-Million Patients Search · Healthcare Ontology Admin',
         loadComponent: () =>
