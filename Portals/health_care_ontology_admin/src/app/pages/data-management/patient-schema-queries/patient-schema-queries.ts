@@ -21,7 +21,7 @@ import { SCHEMA_QUERY_GROUPS, SchemaQueryGroup } from './schema-queries';
         <p class="ps-toc__title">Contents</p>
         <ol>
           @for (group of groups; track group.id) {
-            <li><a href="#{{ group.id }}">{{ group.title }}</a></li>
+            <li><a [href]="'#' + group.id" (click)="jump($event, group.id)">{{ group.title }}</a></li>
           }
         </ol>
       </nav>
@@ -96,6 +96,12 @@ import { SCHEMA_QUERY_GROUPS, SchemaQueryGroup } from './schema-queries';
 export class PatientSchemaQueries {
   readonly groups: SchemaQueryGroup[] = SCHEMA_QUERY_GROUPS;
   readonly copied = signal<string | null>(null);
+
+  /** Scroll to a section without changing the route (plain anchors navigate to the dashboard). */
+  jump(event: Event, id: string): void {
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   copy(title: string, text: string): void {
     navigator.clipboard?.writeText(text);
