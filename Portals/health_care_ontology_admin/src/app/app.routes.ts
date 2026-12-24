@@ -9,6 +9,8 @@ const DATA_MANAGEMENT_NAV: SidebarItem[] = [
 const HEALTHCARE_ONTOLOGY_NAV: SidebarItem[] = [
   { label: 'Knowledge Base', route: 'knowledge-base', hint: 'Classes, properties and model' },
   { label: 'Patient Data', route: 'patient-data', hint: 'Patients, diagnoses and treatments' },
+  { label: 'Populate', route: 'populate', hint: 'Ingest staged patient batches into Neo4j' },
+  { label: 'Batches by Date', route: 'batches-by-date', hint: 'Find batch folders by date range' },
 ];
 
 const sectionLayout = () =>
@@ -60,6 +62,18 @@ export const routes: Routes = [
         title: 'Patient Data · Healthcare Ontology Admin',
         loadComponent: () =>
           import('./pages/healthcare-ontology/patient-data/patient-data').then((m) => m.PatientData),
+      },
+      {
+        path: 'populate',
+        title: 'Populate · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/populate/populate').then((m) => m.Populate),
+      },
+      {
+        path: 'batches-by-date',
+        title: 'Batches by Date · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/batches-by-date/batches-by-date').then((m) => m.BatchesByDate),
       },
     ],
   },

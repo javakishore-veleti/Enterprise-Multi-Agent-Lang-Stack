@@ -14,6 +14,14 @@ import {
   PatientDiagnoses,
   PatientTreatments,
   SyncRunResponse,
+  BatchStatusFilter,
+  EmbeddingStatusV2,
+  EmbeddingSyncV2Response,
+  Neo4jSchemaKey,
+  Neo4jSchemaStatus,
+  PatientBatchesResponse,
+  PatientsDataSettings,
+  PopulateJob,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -62,6 +70,52 @@ export class ApiService {
 
   loadNeo4jGraph(): Observable<Neo4jLoadResponse> {
     return this.http.post<Neo4jLoadResponse>(this.url('/neo4j/load'), null, this.options());
+  }
+
+  // ----- v2 endpoints -----------------------------------------------------
+
+  v2NeoSchemaStatus(key: Neo4jSchemaKey): Observable<Neo4jSchemaStatus> {
+    return this.http.get<Neo4jSchemaStatus>(this.url(`/v2/neo4j/schemas/${key}/status`), this.options());
+  }
+
+  v2NeoSchemaUpsert(key: Neo4jSchemaKey): Observable<Neo4jSchemaStatus> {
+    return this.http.post<Neo4jSchemaStatus>(this.url(`/v2/neo4j/schemas/${key}/upsert`), null, this.options());
+  }
+
+  v2PatientsSettings(): Observable<PatientsDataSettings> {
+    return this.http.get<PatientsDataSettings>(this.url('/v2/patients-data/settings'), this.options());
+  }
+
+  v2SavePatientsSettings(location: string): Observable<PatientsDataSettings> {
+    return this.http.put<PatientsDataSettings>(this.url('/v2/patients-data/settings'), { location }, this.options());
+  }
+
+  v2Batches(status: BatchStatusFilter, dateFrom?: string, dateTo?: string): Observable<PatientBatchesResponse> {
+    let params = new HttpParams().set('status', status);
+    if (dateFrom) {
+      params = params.set('date_from', dateFrom);
+    }
+    if (dateTo) {
+      params = params.set('date_to', dateTo);
+    }
+    return this.http.get<PatientBatchesResponse>(this.url('/v2/patients-data/batches'), this.options(params));
+  }
+
+  v2Populate(folders: string[]): Observable<PopulateJob> {
+    return this.http.post<PopulateJob>(this.url('/v2/patients-data/populate'), { folders }, this.options());
+  }
+
+  v2PopulateJob(id: string): Observable<PopulateJob> {
+    return this.http.get<PopulateJob>(this.url(`/v2/patients-data/populate/jobs/${encodeURIComponent(id)}`), this.options());
+  }
+
+  v2EmbeddingStatus(): Observable<EmbeddingStatusV2> {
+    return this.http.get<EmbeddingStatusV2>(this.url('/v2/embedding/status'), this.options());
+  }
+
+  v2EmbeddingSync(force: boolean): Observable<EmbeddingSyncV2Response> {
+    const params = new HttpParams().set('force', force);
+    return this.http.post<EmbeddingSyncV2Response>(this.url('/v2/embedding/sync'), null, this.options(params));
   }
 
   /** Turns an HTTP failure into a message a non-developer can act on. */

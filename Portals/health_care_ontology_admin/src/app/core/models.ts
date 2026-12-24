@@ -110,3 +110,87 @@ export interface PatientTreatments {
   patient: string;
   treatments: PatientTreatment[];
 }
+
+// ----- v2: Neo4j schemas (/v2/neo4j/schemas/{schema_key}) -------------------
+
+/** schema_key values accepted by the v2 schema endpoints. */
+export type Neo4jSchemaKey = 'multi_million_patients' | 'multi_million_ontology_embeddings';
+
+/** Response of GET status and POST upsert under /v2/neo4j/schemas/{schema_key}. */
+export interface Neo4jSchemaStatus {
+  schema_key: string;
+  schema_name: string;
+  created: boolean;
+  version: number | null;
+  updated_at: string | null;
+  missing: string[];
+}
+
+// ----- v2: patient batches (/v2/patients-data) ------------------------------
+
+export type PatientsStorageType = 'local' | 's3' | 'azure_blob';
+
+/** Response of GET and PUT /v2/patients-data/settings. */
+export interface PatientsDataSettings {
+  location: string;
+  storage_type: PatientsStorageType;
+}
+
+export type BatchStatus = 'pending' | 'ingested';
+export type BatchStatusFilter = BatchStatus | 'all';
+
+/** One batch folder (YYYY-MM-DD-HH-MM-SS) found in the source location. */
+export interface PatientBatch {
+  name: string;
+  created_at: string;
+  file_count: number;
+  total_bytes: number;
+  location: string;
+  status: BatchStatus;
+}
+
+/** Response of GET /v2/patients-data/batches. */
+export interface PatientBatchesResponse {
+  location: string;
+  count: number;
+  items: PatientBatch[];
+}
+
+export type PopulateJobStatus = 'queued' | 'running' | 'completed' | 'completed_with_errors' | 'failed';
+
+export interface PopulateFolderResult {
+  name: string;
+  status: string;
+  message: string | null;
+}
+
+/** Response of POST /v2/patients-data/populate (202) and GET /v2/patients-data/populate/jobs/{job_id}. */
+export interface PopulateJob {
+  job_id: string;
+  status: PopulateJobStatus;
+  location: string;
+  started_at: string | null;
+  finished_at: string | null;
+  folders: PopulateFolderResult[];
+}
+
+// ----- v2: embeddings ------------------------------------------------------
+
+/** Response of GET /v2/embedding/status. */
+export interface EmbeddingStatusV2 {
+  owl_file: string;
+  label: string;
+  vector_index: string;
+  concept_count: number;
+  embedded_count: number;
+}
+
+/** Response of POST /v2/embedding/sync. */
+export interface EmbeddingSyncV2Response {
+  status: string;
+  processed: number;
+  failed: number;
+  skipped: number;
+  duration_seconds: number;
+  started_at: string;
+}

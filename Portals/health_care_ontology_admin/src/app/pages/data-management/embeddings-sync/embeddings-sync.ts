@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { ApiService } from '../../../core/api.service';
 import { SyncMode, SyncRun, SyncRunResponse } from '../../../core/models';
+import { PatientSchemaAccordion } from '../../../shared/patient-schema-accordion';
 import { SyncStatusBadge } from '../../../shared/sync-status-badge';
 
 type BannerKind = 'info' | 'success' | 'warning' | 'danger';
@@ -15,7 +16,7 @@ interface Banner {
 
 @Component({
   selector: 'app-embeddings-sync',
-  imports: [DatePipe, DecimalPipe, SyncStatusBadge],
+  imports: [DatePipe, DecimalPipe, SyncStatusBadge, PatientSchemaAccordion],
   template: `
     <header class="page-header">
       <div>
@@ -26,6 +27,17 @@ interface Banner {
         </p>
       </div>
     </header>
+
+    <div class="schemas">
+      <app-patient-schema-accordion
+        [schemaKey]="'multi_million_patients'"
+        title="Create Neo4j Multi-Millions Patient schema"
+        description="Constraints and indexes for Patient and Branch nodes, used by the multi-million patient load." />
+      <app-patient-schema-accordion
+        [schemaKey]="'multi_million_ontology_embeddings'"
+        title="Create Neo4j Multi-Millions Patients OWL Embeddings VectorDB schema"
+        description="OntologyConceptV2 constraint and the v2 embedding vector index, a copy of the OWL concept embeddings without patient data." />
+    </div>
 
     @if (banner(); as b) {
       <div class="banner banner--{{ b.kind }}" [attr.role]="b.kind === 'danger' ? 'alert' : 'status'">
