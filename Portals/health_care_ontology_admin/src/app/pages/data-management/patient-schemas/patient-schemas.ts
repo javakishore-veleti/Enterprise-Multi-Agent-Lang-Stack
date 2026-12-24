@@ -19,11 +19,11 @@ import { PatientSchemaAccordion } from '../../../shared/patient-schema-accordion
     <div class="schemas">
       <app-patient-schema-accordion
         [schemaKey]="'multi_million_patients'"
-        title="Create Neo4j Multi-Millions Patient schema"
+        title="Create Neo4j Multi-Million Patients schema"
         description="Constraints and indexes for Patient and Branch nodes, used by the multi-million patient load." />
       <app-patient-schema-accordion
         [schemaKey]="'multi_million_ontology_embeddings'"
-        title="Create Neo4j Multi-Millions Patients OWL Embeddings VectorDB schema"
+        title="Create Neo4j Multi-Million Patients OWL Embeddings VectorDB schema"
         description="OntologyConceptV2 constraint and the v2 embedding vector index, a copy of the OWL concept embeddings without patient data." />
     </div>
   `,
