@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="996" viewBox="0 0 1660 996" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4c1d95"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="18" font-size="15" font-weight="bold" fill="#1e1b4b">Patient batch populate: /v2/patients-data/populate</text>
+<rect x="50" y="464" width="1560" height="268" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="464" width="224" height="18" fill="#a21caf"/>
+<text x="58" y="477" font-size="11" font-weight="bold" fill="#ffffff">loop  each selected folder</text>
+<rect x="50" y="724" width="1560" height="116" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="724" width="384" height="18" fill="#a21caf"/>
+<text x="58" y="737" font-size="11" font-weight="bold" fill="#ffffff">alt  spark-submit exits non-zero or is missing</text>
+<line x1="130" y1="82" x2="130" y2="966" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="55" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Airflow DAG</text>
+<text x="130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">patient_batch_generator</text>
+<line x1="330" y1="82" x2="330" y2="966" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="255" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="330" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Staging store</text>
+<text x="330" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">local / S3 / Azure batch folder</text>
+<line x1="530" y1="82" x2="530" y2="966" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="455" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="530" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Angular UI</text>
+<text x="530" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">Populate and Batches by Date</text>
+<line x1="730" y1="82" x2="730" y2="966" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="655" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="730" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">FastAPI v2</text>
+<text x="730" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">routers/v2_patients_data.py</text>
+<line x1="930" y1="82" x2="930" y2="966" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="855" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="930" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Populate job</text>
+<text x="930" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">services/patients_data.py</text>
+<line x1="1130" y1="82" x2="1130" y2="966" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="1055" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="1130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">spark-submit</text>
+<text x="1130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">scripts/spark/ingest_patient_batch.py</text>
+<line x1="1330" y1="82" x2="1330" y2="966" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="1255" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="1330" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Neo4j</text>
+<text x="1330" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">Patient, Branch, Diagnosis</text>
+<line x1="1530" y1="82" x2="1530" y2="966" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="1455" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="1530" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Archive</text>
+<text x="1530" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">Archived/Raw/PatientsData/Neo4j-Ingest</text>
+<line x1="130" y1="140" x2="330" y2="140" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="230.0" y="134" text-anchor="middle" font-size="11" fill="#1e1b4b">generate_patient_batches.py: YYYY-MM-DD-HH-MM-SS/patients-0001.jsonl</text>
+<line x1="330" y1="178" x2="130" y2="178" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="230.0" y="172" text-anchor="middle" font-size="11" fill="#1e1b4b">files written (at most 10000 records each)</text>
+<line x1="530" y1="216" x2="730" y2="216" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="630.0" y="210" text-anchor="middle" font-size="11" fill="#1e1b4b">GET /v2/patients-data/batches?status=pending</text>
+<line x1="730" y1="254" x2="330" y2="254" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="530.0" y="248" text-anchor="middle" font-size="11" fill="#1e1b4b">list_batches(): folders matching the name format</text>
+<line x1="330" y1="292" x2="730" y2="292" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="530.0" y="286" text-anchor="middle" font-size="11" fill="#1e1b4b">pending folders with file counts and sizes</text>
+<line x1="730" y1="330" x2="530" y2="330" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="630.0" y="324" text-anchor="middle" font-size="11" fill="#1e1b4b">200  items for the table (date filter optional)</text>
+<line x1="530" y1="368" x2="730" y2="368" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="630.0" y="362" text-anchor="middle" font-size="11" fill="#1e1b4b">POST /v2/patients-data/populate {folders}</text>
+<line x1="730" y1="406" x2="930" y2="406" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="830.0" y="400" text-anchor="middle" font-size="11" fill="#1e1b4b">start_populate_job(folders, location)</text>
+<line x1="730" y1="444" x2="530" y2="444" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="630.0" y="438" text-anchor="middle" font-size="11" fill="#1e1b4b">202  job snapshot with job_id</text>
+<line x1="930" y1="500" x2="1130" y2="500" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="1030.0" y="494" text-anchor="middle" font-size="11" fill="#1e1b4b">spark-submit ingest_patient_batch.py --batch-path &lt;folder&gt;</text>
+<line x1="1130" y1="538" x2="330" y2="538" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="730.0" y="532" text-anchor="middle" font-size="11" fill="#1e1b4b">spark.read.json(folder)</text>
+<line x1="1130" y1="576" x2="1330" y2="576" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="1230.0" y="570" text-anchor="middle" font-size="11" fill="#1e1b4b">UNWIND batches of 1000: MERGE Patient, Branch, Diagnosis</text>
+<line x1="1330" y1="614" x2="1130" y2="614" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="1230.0" y="608" text-anchor="middle" font-size="11" fill="#1e1b4b">rows written (MERGE is idempotent)</text>
+<line x1="1130" y1="652" x2="930" y2="652" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="1030.0" y="646" text-anchor="middle" font-size="11" fill="#1e1b4b">exit 0  INGESTED &lt;count&gt; records</text>
+<line x1="930" y1="690" x2="1530" y2="690" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="1230.0" y="684" text-anchor="middle" font-size="11" fill="#1e1b4b">move_batch(folder) to the archive location</text>
+<line x1="1130" y1="760" x2="930" y2="760" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="1030.0" y="754" text-anchor="middle" font-size="11" fill="#1e1b4b">stderr tail</text>
+<line x1="930" y1="798" x2="930" y2="798" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="930.0" y="792" text-anchor="middle" font-size="11" fill="#1e1b4b">folder marked failed, folder stays in staging</text>
+<line x1="530" y1="850" x2="730" y2="850" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="630.0" y="844" text-anchor="middle" font-size="11" fill="#1e1b4b">GET /v2/patients-data/populate/jobs/{job_id} (every 3 s)</text>
+<line x1="730" y1="888" x2="530" y2="888" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="630.0" y="882" text-anchor="middle" font-size="11" fill="#1e1b4b">200  status completed | completed_with_errors | failed</text>
+</svg>
