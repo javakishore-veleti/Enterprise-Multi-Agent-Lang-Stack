@@ -5,8 +5,8 @@ Embeds the patient-free ontology copy (healthcare_ontology_multi_million.owl)
 into Neo4j under its own label and vector index, so it never mixes with the
 sample instance data written by services/embedding_service.py:
 
-    (:OntologyConceptV2 {name, embedding})
-    vector index: ontology_concept_v2_embeddings (768 dims, cosine)
+    (:MultiMillionOntologyConcept {name, embedding})
+    vector index: multi_million_ontology_concept_embeddings (768 dims, cosine)
 
 Concept-text extraction (extract_annotations), the Ollama call
 (generate_embedding) and per-class processing (process_document) are
@@ -30,8 +30,8 @@ from services.embedding_service import EmbeddingService
 
 logger = logging.getLogger(__name__)
 
-NODE_LABEL = "OntologyConceptV2"
-VECTOR_INDEX_NAME = "ontology_concept_v2_embeddings"
+NODE_LABEL = "MultiMillionOntologyConcept"
+VECTOR_INDEX_NAME = "multi_million_ontology_concept_embeddings"
 VECTOR_DIMENSIONS = 768
 VECTOR_SIMILARITY = "cosine"
 
@@ -165,7 +165,7 @@ class OntologyEmbeddingSyncV2(EmbeddingService):
 
     def sync(self, force: bool = False) -> Dict:
         """
-        Embed every ontology class into OntologyConceptV2.
+        Embed every ontology class into MultiMillionOntologyConcept.
 
         force=False (default): skip classes that already have an embedding.
         force=True: re-embed every class.

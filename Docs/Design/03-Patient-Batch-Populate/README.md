@@ -19,3 +19,36 @@ Notes:
 - The Spark job writes with `MERGE`, so re-running it on the same folder does not duplicate nodes.
 - A failed folder stays in staging, and its job message shows the stderr tail.
 - Relationship types use underscores (`AT_BRANCH`, `HAS_DIAGNOSIS`). The original sample load writes `HASDIAGNOSIS` without an underscore.
+
+## Multi-million patient data in Neo4j
+
+Sample patients from the OWL file also use the `Patient` label, but they have a `name` and no `patient_id`. The multi-million records always have a `patient_id`, so filter on it.
+
+```cypher
+// How many multi-million patients are loaded
+MATCH (p:Patient) WHERE p.patient_id IS NOT NULL
+RETURN count(p) AS patients
+```
+
+```cypher
+// Patients per branch
+MATCH (p:Patient)-[:AT_BRANCH]->(b:Branch)
+WHERE p.patient_id IS NOT NULL
+RETURN b.branch_code AS branch, count(p) AS patients
+ORDER BY patients DESC
+```
+
+```cypher
+// Diagnoses across the multi-million patients
+MATCH (p:Patient)-[:HAS_DIAGNOSIS]->(d:Diagnosis)
+WHERE p.patient_id IS NOT NULL
+RETURN d.code AS code, d.name AS diagnosis, count(p) AS patients
+ORDER BY patients DESC
+```
+
+```cypher
+// Sample rows
+MATCH (p:Patient) WHERE p.patient_id IS NOT NULL
+RETURN p.patient_id, p.first_name, p.last_name, p.branch_code, p.admitted_on
+LIMIT 10
+```

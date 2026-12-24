@@ -29,12 +29,12 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "required_constraints": ["patient_id_unique", "branch_code_unique"],
     },
     "multi_million_ontology_embeddings": {
-        "schema_name": "multi_million_ontology_embeddings_v2",
+        "schema_name": "multi_million_ontology_embeddings",
         "statements": [
-            "CREATE CONSTRAINT ontology_concept_v2_name_unique IF NOT EXISTS "
-            "FOR (c:OntologyConceptV2) REQUIRE c.name IS UNIQUE",
+            "CREATE CONSTRAINT multi_million_ontology_concept_name_unique IF NOT EXISTS "
+            "FOR (c:MultiMillionOntologyConcept) REQUIRE c.name IS UNIQUE",
         ],
-        "required_constraints": ["ontology_concept_v2_name_unique"],
+        "required_constraints": ["multi_million_ontology_concept_name_unique"],
     },
 }
 

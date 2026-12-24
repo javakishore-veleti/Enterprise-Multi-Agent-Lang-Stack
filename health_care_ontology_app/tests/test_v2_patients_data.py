@@ -313,7 +313,7 @@ def test_schema_partial_state_is_not_created(env, fake_neo4j):
 
 def test_embeddings_schema_key(env, fake_neo4j):
     status = patient_schema.upsert_schema("multi_million_ontology_embeddings")
-    assert status["schema_name"] == "multi_million_ontology_embeddings_v2"
+    assert status["schema_name"] == "multi_million_ontology_embeddings"
     assert status["created"] is True
 
 

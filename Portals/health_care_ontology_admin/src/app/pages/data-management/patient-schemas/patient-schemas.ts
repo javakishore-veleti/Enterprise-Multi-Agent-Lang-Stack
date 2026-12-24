@@ -24,7 +24,7 @@ import { PatientSchemaAccordion } from '../../../shared/patient-schema-accordion
       <app-patient-schema-accordion
         [schemaKey]="'multi_million_ontology_embeddings'"
         title="Create Neo4j Multi-Million Patients OWL Embeddings VectorDB schema"
-        description="OntologyConceptV2 constraint and the v2 embedding vector index, a copy of the OWL concept embeddings without patient data." />
+        description="MultiMillionOntologyConcept constraint and its embedding vector index, built from the OWL concepts without patient data." />
     </div>
   `,
 })

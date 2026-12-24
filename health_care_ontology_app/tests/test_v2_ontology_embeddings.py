@@ -154,7 +154,7 @@ def test_sync_writes_only_v2_label_and_index(monkeypatch):
     assert any(f"MERGE (n:{NODE_LABEL}" in q for q in queries)
     assert any(f"FOR (n:{NODE_LABEL})" in q for q in queries)
     assert not any(re.search(r":OntologyConcept\b", q) for q in queries)
-    assert "ontology_concept_v2_embeddings" in " ".join(queries)
+    assert "multi_million_ontology_concept_embeddings" in " ".join(queries)
 
 
 def test_sync_counts_failures_and_reports_partial(monkeypatch):
@@ -206,8 +206,8 @@ def client():
 def test_status_route_returns_payload(client, monkeypatch):
     payload = {
         "owl_file": "x.owl",
-        "label": "OntologyConceptV2",
-        "vector_index": "ontology_concept_v2_embeddings",
+        "label": "MultiMillionOntologyConcept",
+        "vector_index": "multi_million_ontology_concept_embeddings",
         "concept_count": 75,
         "embedded_count": 0,
     }

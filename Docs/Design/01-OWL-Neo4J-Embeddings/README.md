@@ -17,3 +17,20 @@ Notes:
 - Incremental mode (the default) skips classes that already have an embedding. `force=true` re-embeds everything.
 - A failure on one class is counted and the loop continues.
 - Every run is recorded in `data/embedding_sync_log.json`, including failed runs.
+
+## Multi-million ontology concepts in Neo4j
+
+The multi-million copy of the ontology is stored as `MultiMillionOntologyConcept` nodes. They are separate from the sample `OntologyConcept` nodes.
+
+```cypher
+// Concepts and how many have an embedding
+MATCH (c:MultiMillionOntologyConcept)
+RETURN count(c) AS concepts, count(c.embedding) AS embedded
+```
+
+```cypher
+// Concept names
+MATCH (c:MultiMillionOntologyConcept)
+RETURN c.name AS concept
+ORDER BY concept
+```
