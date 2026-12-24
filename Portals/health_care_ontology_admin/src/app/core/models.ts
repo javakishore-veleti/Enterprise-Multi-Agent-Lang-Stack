@@ -47,3 +47,12 @@ export interface SyncRunResponse {
   incremental: boolean;
   duration_seconds: number;
 }
+
+/** Response of POST /neo4j/load. */
+export interface Neo4jLoadResponse {
+  status: string;
+  database: string;
+  nodes_created: number;
+  properties_added: number;
+  relationships_created: number;
+}

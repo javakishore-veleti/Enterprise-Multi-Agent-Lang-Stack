@@ -8,6 +8,7 @@ import {
   HealthResponse,
   OntologyStats,
   SyncLogResponse,
+  Neo4jLoadResponse,
   SyncRunResponse,
 } from './models';
 
@@ -37,6 +38,10 @@ export class ApiService {
   runSync(force: boolean): Observable<SyncRunResponse> {
     const params = new HttpParams().set('force', force);
     return this.http.post<SyncRunResponse>(this.url('/embedding/sync'), null, this.options(params));
+  }
+
+  loadNeo4jGraph(): Observable<Neo4jLoadResponse> {
+    return this.http.post<Neo4jLoadResponse>(this.url('/neo4j/load'), null, this.options());
   }
 
   /** Turns an HTTP failure into a message a non-developer can act on. */

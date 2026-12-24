@@ -21,6 +21,12 @@ export const routes: Routes = [
             (m) => m.EmbeddingsSync,
           ),
       },
+      {
+        path: 'neo4j-load',
+        title: 'Neo4j Graph Load · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/data-management/neo4j-load/neo4j-load').then((m) => m.Neo4jLoad),
+      },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },
