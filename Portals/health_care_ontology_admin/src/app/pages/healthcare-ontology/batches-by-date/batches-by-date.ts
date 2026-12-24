@@ -11,7 +11,7 @@ import { BatchTable } from '../../../shared/batch-table';
     <header class="page-header">
       <div>
         <p class="eyebrow">Patients</p>
-        <h1>Batches by Date</h1>
+        <h1>Multi-Million Patients Staging Datasets</h1>
         <p class="page-header__lead">
           Find batch folders by the date they were created, and see whether each one is still pending or already ingested.
         </p>

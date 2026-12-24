@@ -27,8 +27,8 @@ const PATIENTS_NAV: SidebarItem[] = [
     label: 'OWL Patients Data',
     hint: 'Sample patients from the OWL file',
     children: [
-      { label: 'Patient Data', route: 'patient-data', hint: 'Patients, diagnoses and treatments' },
       { label: 'Neo4j Graph Load', route: 'neo4j-load', hint: 'Load sample OWL individuals into Neo4j' },
+      { label: 'Patient Data', route: 'patient-data', hint: 'Patients, diagnoses and treatments' },
     ],
   },
   {
@@ -38,7 +38,7 @@ const PATIENTS_NAV: SidebarItem[] = [
       { label: 'Generate Patients Data', route: 'generate-patients-data', hint: 'Criteria from the OWL' },
       { label: 'Create Patients Graph', route: 'create-patients-graph', hint: 'Batches and criteria' },
       { label: 'Populate', route: 'populate', hint: 'Load staged patient batches into Neo4j' },
-      { label: 'Batches by Date', route: 'batches-by-date', hint: 'Find batch folders by date range' },
+      { label: 'Multi-Million Patients Staging Datasets', route: 'batches-by-date', hint: 'Staged batch folders, filtered by date' },
     ],
   },
 ];
@@ -129,7 +129,7 @@ export const routes: Routes = [
       },
       {
         path: 'batches-by-date',
-        title: 'Batches by Date · Healthcare Ontology Admin',
+        title: 'Multi-Million Patients Staging Datasets · Healthcare Ontology Admin',
         loadComponent: () =>
           import('./pages/healthcare-ontology/batches-by-date/batches-by-date').then((m) => m.BatchesByDate),
       },

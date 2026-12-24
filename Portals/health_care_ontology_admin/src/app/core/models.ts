@@ -246,3 +246,18 @@ export interface GenerationJob {
   finished_at: string | null;
   error: string | null;
 }
+
+export interface PatientSearchResponse {
+  criteria_applied: boolean;
+  total_matches: number;
+  returned: number;
+  default_rows: number;
+  refine_required: boolean;
+  items: Patient[];
+}
+
+export interface PatientSearchCriteria {
+  name: string;
+  blood_group: string;
+  diagnosis: string;
+}

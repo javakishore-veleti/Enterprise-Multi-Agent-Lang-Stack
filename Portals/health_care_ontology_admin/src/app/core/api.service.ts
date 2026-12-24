@@ -12,6 +12,8 @@ import {
   OntologyModel,
   Patient,
   PatientDiagnoses,
+  PatientSearchCriteria,
+  PatientSearchResponse,
   PatientTreatments,
   SyncRunResponse,
   BatchStatusFilter,
@@ -131,6 +133,16 @@ export class ApiService {
 
   v2GenerateJob(id: string): Observable<GenerationJob> {
     return this.http.get<GenerationJob>(this.url(`/v2/patients-data/generate/jobs/${encodeURIComponent(id)}`), this.options());
+  }
+
+  /** Searches patients. Without criteria the API returns the first 100 rows. */
+  searchPatients(criteria: Partial<PatientSearchCriteria>): Observable<PatientSearchResponse> {
+    let params = new HttpParams();
+    for (const key of ['name', 'blood_group', 'diagnosis'] as const) {
+      const value = criteria[key]?.trim();
+      if (value) params = params.set(key, value);
+    }
+    return this.http.get<PatientSearchResponse>(this.url('/v2/patients/search'), this.options(params));
   }
 
   /** Turns an HTTP failure into a message a non-developer can act on. */
