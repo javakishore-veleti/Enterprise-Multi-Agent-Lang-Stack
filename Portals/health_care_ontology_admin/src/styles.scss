@@ -32,11 +32,7 @@ html, body { height: 100%; margin: 0; }
 body {
   font-family: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
   color: var(--c-ink);
-  background:
-    radial-gradient(1200px 600px at 90% -10%, rgba(20, 184, 166, 0.35), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(232, 121, 249, 0.35), transparent 60%),
-    linear-gradient(160deg, #581c87 0%, #6b21a8 55%, #86198f 100%);
-  background-attachment: fixed;
+  background: var(--c-surface);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -106,10 +102,10 @@ a { color: var(--c-brand-700); }
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 24px;
-  color: #fff;
+  color: var(--c-ink);
 
-  h1 { color: #fff; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; }
-  .page-header__lead { color: #e0e7ff; margin-top: 6px; font-size: 0.97rem; }
+  h1 { color: var(--c-ink); font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; }
+  .page-header__lead { color: var(--c-ink-soft); margin-top: 6px; font-size: 0.97rem; }
   .eyebrow {
     text-transform: uppercase;
     letter-spacing: 0.12em;

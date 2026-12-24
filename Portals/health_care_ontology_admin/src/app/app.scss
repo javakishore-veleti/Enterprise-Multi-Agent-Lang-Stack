@@ -84,7 +84,8 @@
 
 .footer {
   text-align: center;
-  color: #c7d2fe;
+  color: var(--c-ink-soft);
+  border-top: 1px solid #e9d5ff;
   font-size: 0.82rem;
   padding: 18px;
 }
