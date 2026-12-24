@@ -20,13 +20,18 @@ WRITE_BATCH_SIZE = 1000
 FIELDS = [
     "patient_id", "first_name", "last_name", "date_of_birth", "gender",
     "branch_code", "diagnosis_code", "diagnosis_name", "admitted_on",
+    "department", "treatment", "record_type",
 ]
+# Generated (v2) selection fields. Batches written before they existed lack
+# these columns, so they are filled with null when missing.
+SELECTION_FIELDS = ("department", "treatment", "record_type")
 
 INGEST_CYPHER = """
 UNWIND $rows AS r
 MERGE (p:Patient {patient_id: r.patient_id})
 SET p.first_name = r.first_name, p.last_name = r.last_name, p.date_of_birth = r.date_of_birth,
-    p.gender = r.gender, p.branch_code = r.branch_code, p.admitted_on = r.admitted_on
+    p.gender = r.gender, p.branch_code = r.branch_code, p.admitted_on = r.admitted_on,
+    p.department = r.department, p.treatment = r.treatment, p.record_type = r.record_type
 MERGE (b:Branch {branch_code: r.branch_code})
 MERGE (p)-[:AT_BRANCH]->(b)
 MERGE (d:Diagnosis {code: r.diagnosis_code}) SET d.name = r.diagnosis_name
@@ -94,10 +99,15 @@ def main(argv: list[str] | None = None) -> int:
     from functools import partial
 
     from pyspark.sql import SparkSession
+    from pyspark.sql.functions import lit
 
     spark = SparkSession.builder.appName(APP_NAME).getOrCreate()
     try:
-        df = spark.read.json(args.batch_path).select(*FIELDS)
+        df = spark.read.json(args.batch_path)
+        for column in SELECTION_FIELDS:
+            if column not in df.columns:
+                df = df.withColumn(column, lit(None).cast("string"))
+        df = df.select(*FIELDS)
         count = df.count()
         df.foreachPartition(
             partial(_foreach_partition, uri=uri, username=username, password=password, database=database)

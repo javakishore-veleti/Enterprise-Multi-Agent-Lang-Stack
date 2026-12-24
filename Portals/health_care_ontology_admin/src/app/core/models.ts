@@ -194,3 +194,55 @@ export interface EmbeddingSyncV2Response {
   duration_seconds: number;
   started_at: string;
 }
+
+// ----- v2: multi-million patient generation (/v2/generation, /v2/patients-data/generate)
+
+/** Criteria groups returned by GET /v2/generation/criteria-options. */
+export type GenerationGroupKey = 'departments' | 'treatments' | 'record_types' | 'lab_tests';
+
+export interface GenerationOption {
+  name: string;
+  label: string;
+}
+
+export interface GenerationGroup {
+  key: GenerationGroupKey;
+  label: string;
+  options: GenerationOption[];
+}
+
+/** Response of GET /v2/generation/criteria-options. */
+export interface GenerationCriteriaOptions {
+  owl_file: string;
+  groups: GenerationGroup[];
+  limits: {
+    max_records: number;
+    records_per_file: number;
+  };
+}
+
+/** Body of POST /v2/patients-data/generate. */
+export interface GenerationRequest {
+  record_count: number;
+  departments: string[];
+  treatments: string[];
+  record_types: string[];
+  lab_tests: string[];
+}
+
+export type GenerationJobStatus = 'queued' | 'running' | 'completed' | 'failed';
+
+/** Response of POST /v2/patients-data/generate (202) and GET /v2/patients-data/generate/jobs/{job_id}. */
+export interface GenerationJob {
+  job_id: string;
+  status: GenerationJobStatus;
+  record_count: number;
+  records_written: number;
+  files_written: number;
+  batch_name: string | null;
+  folder: string | null;
+  criteria_file: string | null;
+  started_at: string;
+  finished_at: string | null;
+  error: string | null;
+}

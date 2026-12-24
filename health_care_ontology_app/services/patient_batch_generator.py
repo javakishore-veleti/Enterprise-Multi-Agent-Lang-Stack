@@ -16,10 +16,13 @@ import json
 import os
 import random
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Callable
 
 BATCH_NAME_FORMAT = "%Y-%m-%d-%H-%M-%S"
 MAX_RECORDS_PER_FILE = 10000
+# Starts with an underscore on purpose: Spark's JSON reader ignores such files.
+CRITERIA_FILE_NAME = "_generation_criteria.json"
+SELECTION_FIELDS = ("department", "treatment", "record_type")
 
 BRANCH_CODES = ["BR-NORTH", "BR-SOUTH", "BR-EAST", "BR-WEST", "BR-CENTRAL"]
 GENDERS = ["F", "M", "U"]
@@ -48,12 +51,17 @@ _DOB_START = datetime(1940, 1, 1).date()
 _DOB_END = datetime(2020, 12, 31).date()
 
 
-def _make_record(rng: random.Random, now: datetime, n: int) -> dict[str, Any]:
+def _make_record(
+    rng: random.Random,
+    now: datetime,
+    n: int,
+    pools: dict[str, list[str]] | None = None,
+) -> dict[str, Any]:
     dob_span = (_DOB_END - _DOB_START).days
     dob = _DOB_START + timedelta(days=rng.randint(0, dob_span))
     admitted = now.date() - timedelta(days=rng.randint(0, 730))
     code, name = rng.choice(DIAGNOSES)
-    return {
+    record = {
         "patient_id": f"P{now:%Y%m%d%H%M%S}{n:08d}",
         "first_name": rng.choice(FIRST_NAMES),
         "last_name": rng.choice(LAST_NAMES),
@@ -64,6 +72,30 @@ def _make_record(rng: random.Random, now: datetime, n: int) -> dict[str, Any]:
         "diagnosis_name": name,
         "admitted_on": admitted.isoformat(),
     }
+    if pools is not None:
+        record["department"] = rng.choice(pools["department"])
+        record["treatment"] = rng.choice(pools["treatment"])
+        record["record_type"] = rng.choice(pools["record_type"])
+    return record
+
+
+def _selection_pools(
+    departments: list[str] | None,
+    treatments: list[str] | None,
+    record_types: list[str] | None,
+) -> dict[str, list[str]] | None:
+    """Return the per-field pools, or None when no selection was given."""
+    if departments is None and treatments is None and record_types is None:
+        return None
+    pools = {
+        "department": list(departments or []),
+        "treatment": list(treatments or []),
+        "record_type": list(record_types or []),
+    }
+    for field, values in pools.items():
+        if not values:
+            raise ValueError(f"{field} selection must not be empty")
+    return pools
 
 
 def generate_batch(
@@ -73,8 +105,23 @@ def generate_batch(
     now: datetime | None = None,
     seed: int | None = None,
     batch_size: int = MAX_RECORDS_PER_FILE,
+    departments: list[str] | None = None,
+    treatments: list[str] | None = None,
+    record_types: list[str] | None = None,
+    lab_tests: list[str] | None = None,
+    criteria_file: dict[str, Any] | None = None,
+    on_file: Callable[[int, int], None] | None = None,
 ) -> dict[str, Any]:
     """Write ``total_records`` synthetic patients into a new timestamped folder.
+
+    When ``departments``, ``treatments`` or ``record_types`` is given, every
+    record gets a ``department``, ``treatment`` and ``record_type`` chosen at
+    random from those lists (each must then be non-empty). ``lab_tests`` is
+    accepted for the criteria record only; it does not add record fields.
+
+    ``criteria_file`` (if given) is written once as ``CRITERIA_FILE_NAME`` in the
+    batch folder before any patient file. ``on_file(files_written,
+    records_written)`` runs after each patient file.
 
     Raises ``FileExistsError`` if the batch folder already exists.
     """
@@ -82,6 +129,7 @@ def generate_batch(
         raise ValueError("total_records must be >= 1")
     if not 1 <= batch_size <= MAX_RECORDS_PER_FILE:
         raise ValueError(f"batch_size must be between 1 and {MAX_RECORDS_PER_FILE}")
+    pools = _selection_pools(departments, treatments, record_types)
 
     now = now or datetime.now()
     name = now.strftime(BATCH_NAME_FORMAT)
@@ -89,6 +137,10 @@ def generate_batch(
 
     os.makedirs(base_dir, exist_ok=True)
     os.makedirs(folder, exist_ok=False)  # raises FileExistsError on reuse
+
+    if criteria_file is not None:
+        with open(os.path.join(folder, CRITERIA_FILE_NAME), "w", encoding="utf-8") as fh:
+            json.dump(criteria_file, fh, indent=2)
 
     rng = random.Random(seed)
     files: list[dict[str, Any]] = []
@@ -100,10 +152,12 @@ def generate_batch(
         file_name = f"patients-{file_index:04d}.jsonl"
         with open(os.path.join(folder, file_name), "w", encoding="utf-8") as fh:
             for i in range(count):
-                record = _make_record(rng, now, written + i + 1)
+                record = _make_record(rng, now, written + i + 1, pools)
                 fh.write(json.dumps(record, separators=(",", ":")) + "\n")
         files.append({"file": file_name, "records": count})
         written += count
+        if on_file is not None:
+            on_file(len(files), written)
 
     return {
         "folder": folder,

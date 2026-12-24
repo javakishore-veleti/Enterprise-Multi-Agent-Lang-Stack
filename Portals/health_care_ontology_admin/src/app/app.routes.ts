@@ -13,6 +13,14 @@ const HEALTHCARE_ONTOLOGY_NAV: SidebarItem[] = [
   { label: 'Patient Data', route: 'patient-data', hint: 'Patients, diagnoses and treatments' },
   { label: 'Populate', route: 'populate', hint: 'Ingest staged patient batches into Neo4j' },
   { label: 'Batches by Date', route: 'batches-by-date', hint: 'Find batch folders by date range' },
+  {
+    label: 'Multi-Million Patients',
+    hint: 'Generate and load patient batches',
+    children: [
+      { label: 'Generate Patients Data', route: 'generate-patients-data', hint: 'Criteria from the OWL' },
+      { label: 'Create Patients Graph', route: 'create-patients-graph', hint: 'Batches and criteria' },
+    ],
+  },
 ];
 
 const sectionLayout = () =>
@@ -92,6 +100,22 @@ export const routes: Routes = [
         title: 'Batches by Date · Healthcare Ontology Admin',
         loadComponent: () =>
           import('./pages/healthcare-ontology/batches-by-date/batches-by-date').then((m) => m.BatchesByDate),
+      },
+      {
+        path: 'generate-patients-data',
+        title: 'Generate Patients Data · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/generate-patients-data/generate-patients-data').then(
+            (m) => m.GeneratePatientsData,
+          ),
+      },
+      {
+        path: 'create-patients-graph',
+        title: 'Create Patients Graph · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/create-patients-graph/create-patients-graph').then(
+            (m) => m.CreatePatientsGraph,
+          ),
       },
     ],
   },

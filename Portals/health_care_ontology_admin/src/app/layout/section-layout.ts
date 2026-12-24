@@ -1,10 +1,15 @@
 import { Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+/**
+ * A sidebar entry. A link has a `route`. A group has no route and renders as a
+ * non-clickable heading with its `children` (links) indented below it.
+ */
 export interface SidebarItem {
   label: string;
-  route: string;
+  route?: string;
   hint: string;
+  children?: SidebarItem[];
 }
 
 /**
@@ -19,11 +24,24 @@ export interface SidebarItem {
       <aside class="sidebar" [attr.aria-label]="title() + ' navigation'">
         <p class="sidebar__title">{{ title() }}</p>
         <nav class="sidebar__nav">
-          @for (item of items(); track item.route) {
-            <a class="sidebar__link" [routerLink]="item.route" routerLinkActive="is-active">
-              <span class="sidebar__label">{{ item.label }}</span>
-              <span class="sidebar__hint">{{ item.hint }}</span>
-            </a>
+          @for (item of items(); track item.label) {
+            @if (item.route) {
+              <a class="sidebar__link" [routerLink]="item.route" routerLinkActive="is-active">
+                <span class="sidebar__label">{{ item.label }}</span>
+                <span class="sidebar__hint">{{ item.hint }}</span>
+              </a>
+            } @else {
+              <div class="sidebar__group">
+                <p class="sidebar__group-title">{{ item.label }}</p>
+                <span class="sidebar__group-hint">{{ item.hint }}</span>
+                @for (child of item.children ?? []; track child.route) {
+                  <a class="sidebar__link sidebar__link--child" [routerLink]="child.route" routerLinkActive="is-active">
+                    <span class="sidebar__label">{{ child.label }}</span>
+                    <span class="sidebar__hint">{{ child.hint }}</span>
+                  </a>
+                }
+              </div>
+            }
           }
         </nav>
       </aside>
@@ -76,6 +94,12 @@ export interface SidebarItem {
         &:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
       }
 
+      &__link--child { margin-left: 16px; padding: 10px 12px; }
+
+      &__group { display: grid; gap: 2px; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+      &__group-title { color: #ecfeff; font-weight: 800; font-size: 0.95rem; padding: 6px 12px 0; }
+      &__group-hint { color: #99f6e4; font-size: 0.78rem; padding: 0 12px 4px; }
+
       &__label { font-weight: 700; font-size: 0.97rem; }
       &__hint { font-size: 0.78rem; color: #99f6e4; }
     }
@@ -85,6 +109,9 @@ export interface SidebarItem {
       .sidebar { position: static; }
       .sidebar__nav { display: flex; gap: 8px; flex-wrap: wrap; }
       .sidebar__link { flex-direction: row; align-items: center; gap: 8px; border-left: none; }
+      .sidebar__link--child { margin-left: 0; }
+      .sidebar__group { display: contents; }
+      .sidebar__group-title, .sidebar__group-hint { display: none; }
       .sidebar__hint { display: none; }
     }
   `,

@@ -19,6 +19,7 @@ from core.logging_config import setup_logging
 from routers import agent, clinical, doctors, embedding, enterprise, neo4j, ontology, patients, shacl, sparql, system, documents
 from routers import v2_patients_data
 from routers import v2_ontology_embeddings
+from routers import v2_generation
 
 logger = setup_logging()
 settings = get_settings()
@@ -93,6 +94,7 @@ app.include_router(enterprise.router)
 app.include_router(documents.router)
 app.include_router(v2_patients_data.router)
 app.include_router(v2_ontology_embeddings.router)
+app.include_router(v2_generation.router)
 
 
 if __name__ == "__main__":

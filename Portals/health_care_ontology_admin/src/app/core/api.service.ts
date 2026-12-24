@@ -22,6 +22,9 @@ import {
   PatientBatchesResponse,
   PatientsDataSettings,
   PopulateJob,
+  GenerationCriteriaOptions,
+  GenerationJob,
+  GenerationRequest,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -116,6 +119,18 @@ export class ApiService {
   v2EmbeddingSync(force: boolean): Observable<EmbeddingSyncV2Response> {
     const params = new HttpParams().set('force', force);
     return this.http.post<EmbeddingSyncV2Response>(this.url('/v2/embedding/sync'), null, this.options(params));
+  }
+
+  v2GenerationCriteriaOptions(): Observable<GenerationCriteriaOptions> {
+    return this.http.get<GenerationCriteriaOptions>(this.url('/v2/generation/criteria-options'), this.options());
+  }
+
+  v2GeneratePatients(body: GenerationRequest): Observable<GenerationJob> {
+    return this.http.post<GenerationJob>(this.url('/v2/patients-data/generate'), body, this.options());
+  }
+
+  v2GenerateJob(id: string): Observable<GenerationJob> {
+    return this.http.get<GenerationJob>(this.url(`/v2/patients-data/generate/jobs/${encodeURIComponent(id)}`), this.options());
   }
 
   /** Turns an HTTP failure into a message a non-developer can act on. */
