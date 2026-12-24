@@ -11,6 +11,12 @@ def get_classes():
     return get_ontology().get_classes()
 
 
+@router.get("/ontology/model")
+def get_ontology_model():
+    """Class hierarchy, property domains/ranges and instance counts."""
+    return get_ontology().get_model()
+
+
 @router.get("/object-properties")
 def get_object_properties():
     return get_ontology().get_object_properties()

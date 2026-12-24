@@ -97,7 +97,7 @@ interface Banner {
   styles: `
     .layout { display: grid; grid-template-columns: 1fr minmax(280px, 380px); gap: 20px; align-items: start; }
     .facts { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 8px; color: var(--c-ink); line-height: 1.5; }
-    .facts code { background: #e0e7ff; padding: 1px 6px; border-radius: 6px; color: var(--c-indigo-800); font-size: 0.9em; }
+    .facts code { background: #fae8ff; padding: 1px 6px; border-radius: 6px; color: var(--c-indigo-800); font-size: 0.9em; }
     .target { margin-top: 14px; }
     .run { display: flex; flex-direction: column; gap: 16px; }
     .run__button { justify-content: center; width: 100%; }

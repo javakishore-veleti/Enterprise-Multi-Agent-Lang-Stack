@@ -89,5 +89,6 @@ export class DataManagementLayout {
   readonly items: SidebarItem[] = [
     { label: 'Embeddings Sync', route: 'embeddings-sync', hint: 'Vector index for concepts' },
     { label: 'Neo4j Graph Load', route: 'neo4j-load', hint: 'Ontology individuals and relations' },
+    { label: 'Healthcare Ontology', route: 'ontology', hint: 'Classes, properties and instances' },
   ];
 }

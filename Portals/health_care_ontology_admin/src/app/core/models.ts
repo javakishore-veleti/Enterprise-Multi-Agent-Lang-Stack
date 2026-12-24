@@ -56,3 +56,29 @@ export interface Neo4jLoadResponse {
   properties_added: number;
   relationships_created: number;
 }
+
+export interface OntologyClass {
+  name: string;
+  parents: string[];
+  description: string;
+  instance_count: number;
+}
+
+export interface OntologyProperty {
+  name: string;
+  domain: string[];
+  range: string[];
+}
+
+/** Response of GET /ontology/model. */
+export interface OntologyModel {
+  classes: OntologyClass[];
+  object_properties: OntologyProperty[];
+  data_properties: OntologyProperty[];
+  totals: {
+    classes: number;
+    object_properties: number;
+    data_properties: number;
+    individuals: number;
+  };
+}

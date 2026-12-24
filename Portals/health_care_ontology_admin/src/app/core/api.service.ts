@@ -9,6 +9,7 @@ import {
   OntologyStats,
   SyncLogResponse,
   Neo4jLoadResponse,
+  OntologyModel,
   SyncRunResponse,
 } from './models';
 
@@ -38,6 +39,10 @@ export class ApiService {
   runSync(force: boolean): Observable<SyncRunResponse> {
     const params = new HttpParams().set('force', force);
     return this.http.post<SyncRunResponse>(this.url('/embedding/sync'), null, this.options(params));
+  }
+
+  ontologyModel(): Observable<OntologyModel> {
+    return this.http.get<OntologyModel>(this.url('/ontology/model'), this.options());
   }
 
   loadNeo4jGraph(): Observable<Neo4jLoadResponse> {

@@ -54,6 +54,50 @@ class HealthcareOntology:
             for p in self.onto.data_properties()
         ]
 
+    def get_model(self):
+        """Class tree, property domains and ranges, and instance counts for the admin UI."""
+
+        def _names(items):
+            return [getattr(i, "name", str(i)) for i in items]
+
+        classes = []
+        for cls in self.onto.classes():
+            parents = [
+                p.name
+                for p in cls.is_a
+                if hasattr(p, "name") and p.name != "Thing"
+            ]
+            comments = [str(c) for c in getattr(cls, "comment", [])]
+            classes.append({
+                "name": cls.name,
+                "parents": parents,
+                "description": comments[0] if comments else "",
+                "instance_count": len(cls.instances()),
+            })
+
+        def _prop(p, is_object):
+            rng = _names(p.range)
+            return {
+                "name": p.name,
+                "domain": _names(p.domain),
+                "range": rng if is_object else [r.replace("<class '", "").replace("'>", "") for r in map(str, p.range)],
+            }
+
+        object_props = [_prop(p, True) for p in self.onto.object_properties()]
+        data_props = [_prop(p, False) for p in self.onto.data_properties()]
+
+        return {
+            "classes": sorted(classes, key=lambda c: c["name"]),
+            "object_properties": sorted(object_props, key=lambda p: p["name"]),
+            "data_properties": sorted(data_props, key=lambda p: p["name"]),
+            "totals": {
+                "classes": len(classes),
+                "object_properties": len(object_props),
+                "data_properties": len(data_props),
+                "individuals": len(self.get_individuals()),
+            },
+        }
+
     def get_individuals(self):
 
         return [

@@ -19,7 +19,7 @@
   --c-success: #047857;
   --c-warning: #b45309;
   --c-danger: #b91c1c;
-  --c-info: #1d4ed8;
+  --c-info: #7c3aed;
   --radius: 14px;
   --shadow: 0 10px 30px rgba(30, 27, 75, 0.25);
   color-scheme: light;
@@ -34,8 +34,8 @@ body {
   color: var(--c-ink);
   background:
     radial-gradient(1200px 600px at 90% -10%, rgba(20, 184, 166, 0.35), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(99, 102, 241, 0.45), transparent 60%),
-    linear-gradient(160deg, var(--c-brand-900) 0%, var(--c-indigo-900) 100%);
+    radial-gradient(900px 500px at -10% 110%, rgba(232, 121, 249, 0.35), transparent 60%),
+    linear-gradient(160deg, #581c87 0%, #6b21a8 55%, #86198f 100%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
@@ -135,7 +135,7 @@ a { color: var(--c-brand-700); }
   &--danger { background: var(--c-danger); }
   &--info { background: var(--c-info); }
   &--accent { background: var(--c-teal-600); }
-  &--indigo { background: var(--c-indigo-800); }
+  &--indigo { background: #7e22ce; }
 }
 
 // ----- Banners (inline feedback messages) ----------------------------------
@@ -174,7 +174,7 @@ a { color: var(--c-brand-700); }
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: #fff;
-    background: var(--c-indigo-800);
+    background: #7e22ce;
     padding: 11px 12px;
     white-space: nowrap;
     &:first-child { border-top-left-radius: 10px; }
@@ -187,7 +187,7 @@ a { color: var(--c-brand-700); }
     vertical-align: middle;
   }
 
-  tbody tr:hover td { background: #eef2ff; }
+  tbody tr:hover td { background: #fae8ff; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 
@@ -224,7 +224,7 @@ a { color: var(--c-brand-700); }
     position: absolute;
     inset: 0;
     width: 40%;
-    background: linear-gradient(90deg, var(--c-teal-500), var(--c-brand-700));
+    background: linear-gradient(90deg, var(--c-teal-500), #c026d3);
     border-radius: 999px;
     animation: slide 1.2s ease-in-out infinite;
   }

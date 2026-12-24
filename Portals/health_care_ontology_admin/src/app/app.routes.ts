@@ -22,6 +22,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'ontology',
+        title: 'Healthcare Ontology · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/data-management/ontology/ontology').then((m) => m.OntologyPage),
+      },
+      {
         path: 'neo4j-load',
         title: 'Neo4j Graph Load · Healthcare Ontology Admin',
         loadComponent: () =>

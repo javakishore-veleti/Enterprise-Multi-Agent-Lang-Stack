@@ -184,13 +184,13 @@ interface Banner {
     .history__head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
     .summary {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 18px;
-      div { background: linear-gradient(135deg, #4338ca, #1d4ed8); color: #fff; border-radius: 12px; padding: 12px 14px; }
+      div { background: linear-gradient(135deg, #7e22ce, #a21caf); color: #fff; border-radius: 12px; padding: 12px 14px; }
       dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #c7d2fe; }
       dd { margin: 4px 0 0; font-size: 1.35rem; font-weight: 800; }
       .summary__small { font-size: 0.95rem; font-weight: 700; }
     }
-    .mode-pill { font-weight: 700; color: var(--c-indigo-800); background: #e0e7ff; padding: 3px 10px; border-radius: 8px; font-size: 0.82rem; white-space: nowrap; }
-    .mode-pill--full { color: #fff; background: var(--c-indigo-800); }
+    .mode-pill { font-weight: 700; color: #6b21a8; background: #fae8ff; padding: 3px 10px; border-radius: 8px; font-size: 0.82rem; white-space: nowrap; }
+    .mode-pill--full { color: #fff; background: #7e22ce; }
     .text-danger { color: var(--c-danger); font-weight: 700; }
     .error-row td { background: #fee2e2; color: #7f1d1d; font-size: 0.85rem; }
     .error-row__label { font-weight: 800; }
