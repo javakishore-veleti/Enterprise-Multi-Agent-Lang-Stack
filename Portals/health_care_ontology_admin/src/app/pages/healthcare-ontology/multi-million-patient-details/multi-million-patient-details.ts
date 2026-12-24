@@ -119,6 +119,20 @@ import {
         }
       </details>
 
+      <details class="card card--blue how">
+        <summary class="card-title">How the agent works</summary>
+        <p class="card-subtitle">Each question goes through these steps. Only two steps use the LLM.</p>
+        <ol class="flow" aria-label="Agent steps">
+          <li class="flow__step flow__step--neo4j"><strong>1 Ground</strong><span>Read this patient's stored values from Neo4j, and find the ontology concepts closest to the question.</span><em>Neo4j + embeddings</em></li>
+          <li class="flow__step flow__step--owl"><strong>2 Concept index</strong><span>Concept vectors were built from the OWL file. The question is embedded and matched against them.</span><em>OWL-derived</em></li>
+          <li class="flow__step flow__step--llm"><strong>3 Generate</strong><span>The LLM writes one read-only Cypher query from the question and the grounding.</span><em>LLM</em></li>
+          <li class="flow__step flow__step--rules"><strong>4 Validate</strong><span>Rules block writes, queries that skip this patient's ID, and labels or relationships not in the schema. Failures retry with the reason.</span><em>Rules, no model</em></li>
+          <li class="flow__step flow__step--neo4j"><strong>5 Execute</strong><span>Neo4j runs the query with this patient's ID as a parameter.</span><em>Neo4j</em></li>
+          <li class="flow__step flow__step--llm"><strong>6 Answer</strong><span>The LLM writes a short answer from the returned rows only.</span><em>LLM</em></li>
+        </ol>
+        <p class="how__owl"><strong>Where the OWL is used:</strong> the OWL file (healthcare_ontology_multi_million.owl) defines the 75 ontology concepts. The embedding sync turns them into the concept vectors that step 2 searches. The agent never reads the OWL file directly while answering. The OWL also supplies the generation criteria options on the Generate Patients Data page.</p>
+      </details>
+
       <section class="card card--blue diagnoses" aria-labelledby="dx-title">
         <h2 id="dx-title" class="card-title">Diagnoses</h2>
         @if (!d.diagnoses.length) {
@@ -140,6 +154,18 @@ import {
     .facts dd { margin: 0; color: #1e1b4b; }
     .diagnoses { margin-top: 16px; }
     .plain { margin: 0; padding-left: 18px; }
+    .how { margin-top: 16px; }
+    .how summary { cursor: pointer; }
+    .flow { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; counter-reset: none; }
+    .flow__step { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; border: 2px solid; font-size: 0.85rem; background: #fff; }
+    .flow__step strong { color: #1e1b4b; }
+    .flow__step span { color: #334155; }
+    .flow__step em { font-style: normal; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; justify-self: start; }
+    .flow__step--llm { border-color: #7c3aed; } .flow__step--llm em { background: #ede9fe; color: #5b21b6; }
+    .flow__step--neo4j { border-color: #0f766e; } .flow__step--neo4j em { background: #ccfbf1; color: #134e4a; }
+    .flow__step--owl { border-color: #b45309; } .flow__step--owl em { background: #fef3c7; color: #92400e; }
+    .flow__step--rules { border-color: #475569; } .flow__step--rules em { background: #e2e8f0; color: #334155; }
+    .how__owl { font-size: 0.88rem; color: #1e1b4b; margin: 8px 0 0; }
     .ask { margin-top: 16px; }
     .ask summary { cursor: pointer; }
     .ask__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
