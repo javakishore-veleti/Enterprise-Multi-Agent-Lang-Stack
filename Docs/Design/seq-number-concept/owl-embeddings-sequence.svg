@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="914" viewBox="0 0 1460 914" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4c1d95"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="18" font-size="15" font-weight="bold" fill="#1e1b4b">OWL embeddings sync: POST /embedding/sync</text>
+<rect x="50" y="274" width="1360" height="116" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="274" width="264" height="18" fill="#a21caf"/>
+<text x="58" y="287" font-size="11" font-weight="bold" fill="#ffffff">alt  incremental mode (default)</text>
+<rect x="50" y="382" width="1360" height="192" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="382" width="280" height="18" fill="#a21caf"/>
+<text x="58" y="395" font-size="11" font-weight="bold" fill="#ffffff">loop  each class not yet embedded</text>
+<rect x="50" y="718" width="1360" height="116" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="718" width="256" height="18" fill="#a21caf"/>
+<text x="58" y="731" font-size="11" font-weight="bold" fill="#ffffff">alt  any exception during sync</text>
+<line x1="130" y1="82" x2="130" y2="884" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="55" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Client</text>
+<text x="130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">Angular UI / curl</text>
+<line x1="330" y1="82" x2="330" y2="884" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="255" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="330" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">FastAPI</text>
+<text x="330" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">routers/embedding.py</text>
+<line x1="530" y1="82" x2="530" y2="884" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="455" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="530" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">EmbeddingService</text>
+<text x="530" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">services/embedding_service.py</text>
+<line x1="730" y1="82" x2="730" y2="884" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="655" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="730" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">OWL file</text>
+<text x="730" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">healthcare_ontology.owl</text>
+<line x1="930" y1="82" x2="930" y2="884" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="855" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="930" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Neo4j</text>
+<text x="930" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">OntologyConcept + vector index</text>
+<line x1="1130" y1="82" x2="1130" y2="884" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="1055" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="1130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Ollama</text>
+<text x="1130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">nomic-embed-text</text>
+<line x1="1330" y1="82" x2="1330" y2="884" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="1255" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="1330" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Sync log</text>
+<text x="1330" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">data/embedding_sync_log.json</text>
+<line x1="130" y1="140" x2="330" y2="140" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="230.0" y="134" text-anchor="middle" font-size="11" fill="#1e1b4b">POST /embedding/sync?force=false</text>
+<line x1="330" y1="178" x2="530" y2="178" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="430.0" y="172" text-anchor="middle" font-size="11" fill="#1e1b4b">synchronize_embeddings(incremental=True)</text>
+<line x1="530" y1="216" x2="730" y2="216" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="630.0" y="210" text-anchor="middle" font-size="11" fill="#1e1b4b">extract_annotations(): one document per class</text>
+<line x1="730" y1="254" x2="530" y2="254" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="630.0" y="248" text-anchor="middle" font-size="11" fill="#1e1b4b">class name, rdfs:comment, definitions</text>
+<line x1="530" y1="310" x2="930" y2="310" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="730.0" y="304" text-anchor="middle" font-size="11" fill="#1e1b4b">get_embedded_node_names()</text>
+<line x1="930" y1="348" x2="530" y2="348" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="730.0" y="342" text-anchor="middle" font-size="11" fill="#1e1b4b">names that already have embeddings</text>
+<line x1="530" y1="418" x2="1130" y2="418" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="830.0" y="412" text-anchor="middle" font-size="11" fill="#1e1b4b">embeddings(model, text)</text>
+<line x1="1130" y1="456" x2="530" y2="456" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="830.0" y="450" text-anchor="middle" font-size="11" fill="#1e1b4b">vector (768 dimensions)</text>
+<line x1="530" y1="494" x2="930" y2="494" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="730.0" y="488" text-anchor="middle" font-size="11" fill="#1e1b4b">MERGE (:OntologyConcept {name}) SET embedding</text>
+<line x1="930" y1="532" x2="530" y2="532" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="730.0" y="526" text-anchor="middle" font-size="11" fill="#1e1b4b">stored (a failure is counted, the loop continues)</text>
+<line x1="530" y1="584" x2="930" y2="584" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="730.0" y="578" text-anchor="middle" font-size="11" fill="#1e1b4b">ensure_vector_index(): CREATE VECTOR INDEX if missing</text>
+<line x1="530" y1="622" x2="330" y2="622" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="430.0" y="616" text-anchor="middle" font-size="11" fill="#1e1b4b">{total, successful, failed, skipped}</text>
+<line x1="330" y1="660" x2="1330" y2="660" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="830.0" y="654" text-anchor="middle" font-size="11" fill="#1e1b4b">record_sync_run(mode, status, counts, duration)</text>
+<line x1="330" y1="698" x2="130" y2="698" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="230.0" y="692" text-anchor="middle" font-size="11" fill="#1e1b4b">200  {sync_id, status, processed, failed, skipped}</text>
+<line x1="330" y1="754" x2="1330" y2="754" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="830.0" y="748" text-anchor="middle" font-size="11" fill="#1e1b4b">record_sync_run(status=error, error message)</text>
+<line x1="330" y1="792" x2="130" y2="792" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="230.0" y="786" text-anchor="middle" font-size="11" fill="#1e1b4b">503  {detail}</text>
+</svg>

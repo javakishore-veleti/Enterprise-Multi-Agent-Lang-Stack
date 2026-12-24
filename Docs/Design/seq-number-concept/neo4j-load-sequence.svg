@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="1022" viewBox="0 0 1060 1022" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4c1d95"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="18" font-size="15" font-weight="bold" fill="#1e1b4b">Neo4j graph load: POST /neo4j/load</text>
+<rect x="50" y="274" width="960" height="116" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="274" width="256" height="18" fill="#a21caf"/>
+<text x="58" y="287" font-size="11" font-weight="bold" fill="#ffffff">pass 1  each individual: nodes</text>
+<rect x="50" y="382" width="960" height="192" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="382" width="328" height="18" fill="#a21caf"/>
+<text x="58" y="395" font-size="11" font-weight="bold" fill="#ffffff">pass 2  each individual x data property</text>
+<rect x="50" y="566" width="960" height="192" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="566" width="464" height="18" fill="#a21caf"/>
+<text x="58" y="579" font-size="11" font-weight="bold" fill="#ffffff">pass 3  each individual x object property: relationships</text>
+<rect x="50" y="826" width="960" height="116" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
+<rect x="50" y="826" width="272" height="18" fill="#a21caf"/>
+<text x="58" y="839" font-size="11" font-weight="bold" fill="#ffffff">alt  any exception during export</text>
+<line x1="130" y1="82" x2="130" y2="992" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="55" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Angular UI</text>
+<text x="130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">Neo4j Graph Load page</text>
+<line x1="330" y1="82" x2="330" y2="992" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="255" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="330" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">FastAPI</text>
+<text x="330" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">routers/neo4j.py</text>
+<line x1="530" y1="82" x2="530" y2="992" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="455" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="530" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Neo4jExporter</text>
+<text x="530" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">services/neo4j_exporter.py</text>
+<line x1="730" y1="82" x2="730" y2="992" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="655" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="730" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">OWL file</text>
+<text x="730" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">healthcare_ontology.owl</text>
+<line x1="930" y1="82" x2="930" y2="992" stroke="#7e22ce" stroke-dasharray="4,4"/>
+<rect x="855" y="24" width="150" height="58" rx="8" fill="#581c87"/>
+<text x="930" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Neo4j</text>
+<text x="930" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">native property graph</text>
+<line x1="130" y1="140" x2="330" y2="140" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="230.0" y="134" text-anchor="middle" font-size="11" fill="#1e1b4b">POST /neo4j/load (after user confirms)</text>
+<line x1="330" y1="178" x2="530" y2="178" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="430.0" y="172" text-anchor="middle" font-size="11" fill="#1e1b4b">export()</text>
+<line x1="530" y1="216" x2="730" y2="216" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="630.0" y="210" text-anchor="middle" font-size="11" fill="#1e1b4b">individuals() with their OWL class</text>
+<line x1="730" y1="254" x2="530" y2="254" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="630.0" y="248" text-anchor="middle" font-size="11" fill="#1e1b4b">57 individuals (Patient, Room, Diagnosis, ...)</text>
+<line x1="530" y1="310" x2="930" y2="310" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="730.0" y="304" text-anchor="middle" font-size="11" fill="#1e1b4b">MERGE (n:&lt;Class&gt; {name})</text>
+<line x1="930" y1="348" x2="530" y2="348" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="730.0" y="342" text-anchor="middle" font-size="11" fill="#1e1b4b">node created or matched</text>
+<line x1="530" y1="418" x2="730" y2="418" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="630.0" y="412" text-anchor="middle" font-size="11" fill="#1e1b4b">prop[individual] values</text>
+<line x1="730" y1="456" x2="530" y2="456" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="630.0" y="450" text-anchor="middle" font-size="11" fill="#1e1b4b">value (empty values are skipped)</text>
+<line x1="530" y1="494" x2="930" y2="494" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="730.0" y="488" text-anchor="middle" font-size="11" fill="#1e1b4b">MATCH (n:&lt;Class&gt; {name}) SET n.&lt;prop&gt; = str(value)</text>
+<line x1="930" y1="532" x2="530" y2="532" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="730.0" y="526" text-anchor="middle" font-size="11" fill="#1e1b4b">property written</text>
+<line x1="530" y1="602" x2="730" y2="602" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="630.0" y="596" text-anchor="middle" font-size="11" fill="#1e1b4b">subject.get_properties() -&gt; related objects</text>
+<line x1="730" y1="640" x2="530" y2="640" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="630.0" y="634" text-anchor="middle" font-size="11" fill="#1e1b4b">related individuals</text>
+<line x1="530" y1="678" x2="930" y2="678" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="730.0" y="672" text-anchor="middle" font-size="11" fill="#1e1b4b">MATCH a, MATCH b, MERGE (a)-[:PROPERTY_NAME]-&gt;(b)</text>
+<line x1="930" y1="716" x2="530" y2="716" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="730.0" y="710" text-anchor="middle" font-size="11" fill="#1e1b4b">relationship created or matched</text>
+<line x1="530" y1="768" x2="330" y2="768" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="430.0" y="762" text-anchor="middle" font-size="11" fill="#1e1b4b">{status, database, nodes_created, properties_added, relationships_created}</text>
+<line x1="330" y1="806" x2="130" y2="806" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="230.0" y="800" text-anchor="middle" font-size="11" fill="#1e1b4b">200  results card shows the counts</text>
+<line x1="530" y1="862" x2="330" y2="862" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="430.0" y="856" text-anchor="middle" font-size="11" fill="#1e1b4b">exception (Neo4j unreachable, query error)</text>
+<line x1="330" y1="900" x2="130" y2="900" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+<text x="230.0" y="894" text-anchor="middle" font-size="11" fill="#1e1b4b">error status with detail; UI shows the message</text>
+</svg>
