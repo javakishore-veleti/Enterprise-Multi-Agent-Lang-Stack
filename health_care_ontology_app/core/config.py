@@ -64,6 +64,11 @@ def get_settings():
             str(Path.home() / "runtime_data" / "Enterprise_AI_HealthCare_Ontology_App"
                 / "Archived" / "Raw" / "PatientsData" / "Neo4j-Ingest"),
         ),
+        "patients_generation_jobs_dir": os.getenv(
+            "PATIENTS_GENERATION_JOBS_DIR",
+            str(Path.home() / "runtime_data" / "Enterprise_AI_HealthCare_Ontology_App"
+                / "Datasets" / "Raw" / "Patients_Data" / "Generation_Jobs"),
+        ),
         "patients_settings_path": str(Path(data_dir) / "patients_data_settings.json"),
         "spark_submit_bin": os.getenv("SPARK_SUBMIT_BIN", "spark-submit"),
         "owl_multi_million_file": os.getenv("OWL_MULTI_MILLION_FILE_PATH", "healthcare_ontology_multi_million.owl"),

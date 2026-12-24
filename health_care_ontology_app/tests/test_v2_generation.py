@@ -39,6 +39,7 @@ def staging(tmp_path, monkeypatch):
         "api_key": "",
     }
     monkeypatch.setattr(patients_data, "get_settings", lambda: settings)
+    monkeypatch.setattr(generation_jobs, "JOBS_ROOT", str(tmp_path / "generation_jobs"))
     monkeypatch.setattr(auth, "get_settings", lambda: settings)
     return location
 
@@ -288,3 +289,45 @@ def test_router_rejects_remote_location(client, monkeypatch):
     assert response.json()["detail"] == (
         "Generation writes to local staging only in this version."
     )
+
+
+def test_job_is_a_json_file_in_a_bucket(staging):
+    snapshot = generation_jobs.start_generation(_request(record_count=3))
+    job = _wait_for(snapshot["job_id"])
+    assert job["status"] == "completed", job["error"]
+    path = generation_jobs._job_path(snapshot["job_id"])
+    assert path.is_file()
+    assert path.parent.name == "bucket-000001"
+    assert path.parent.parent == generation_jobs.jobs_root()
+
+
+def test_buckets_roll_over_when_full(staging, monkeypatch):
+    monkeypatch.setattr(generation_jobs, "JOBS_PER_BUCKET", 2)
+    for _ in range(2):
+        generation_jobs.start_generation(_request(record_count=1))
+    for _ in range(50):
+        if generation_jobs._current_bucket() == 2:
+            break
+        time.sleep(0.05)
+    assert generation_jobs._current_bucket() == 2
+    assert (generation_jobs.jobs_root() / "bucket-000002").is_dir()
+
+
+def test_job_running_at_restart_is_reported_interrupted(staging):
+    job_id = f"000001-{'a' * 32}"
+    path = generation_jobs._bucket_dir(1)
+    path.mkdir(parents=True, exist_ok=True)
+    (path / f"{job_id}.json").write_text(json.dumps({
+        "job_id": job_id, "status": "running", "record_count": 10,
+        "records_written": 4, "files_written": 1, "batch_name": None,
+        "folder": None, "criteria_file": None, "started_at": "2026-01-01T00:00:00+00:00",
+        "finished_at": None, "error": None,
+    }), encoding="utf-8")
+    job = generation_jobs.get_job(job_id)
+    assert job["status"] == "interrupted"
+    assert "restarted" in job["error"]
+
+
+def test_bad_job_ids_are_not_found(staging):
+    assert generation_jobs.get_job("../../etc/passwd") is None
+    assert generation_jobs.get_job("12-notvalid") is None
