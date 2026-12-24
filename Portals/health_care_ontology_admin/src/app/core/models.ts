@@ -309,3 +309,13 @@ export interface PatientAnswer {
   rows: Record<string, unknown>[];
   cypher: string;
 }
+
+export interface PatientAgentAnswer {
+  question: string;
+  answer: string;
+  cypher: string | null;
+  rows: Record<string, unknown>[];
+  attempts: number;
+  trace: string[];
+  rejected: boolean;
+}

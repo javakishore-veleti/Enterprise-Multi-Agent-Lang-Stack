@@ -14,6 +14,7 @@ import {
   PatientDiagnoses,
   Neo4jPatientCriteria,
   Neo4jPatientDetail,
+  PatientAgentAnswer,
   PatientAnswer,
   PatientQuestionId,
   Neo4jPatientSearchResponse,
@@ -173,6 +174,15 @@ export class ApiService {
     return this.http.post<PatientAnswer>(
       this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/ask`),
       { question_id: questionId },
+      this.options(),
+    );
+  }
+
+  /** Free-text question about one patient, answered by the patient agent (LLM + Neo4j). */
+  askPatientAgent(patientId: string, question: string): Observable<PatientAgentAnswer> {
+    return this.http.post<PatientAgentAnswer>(
+      this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/agent-ask`),
+      { question },
       this.options(),
     );
   }

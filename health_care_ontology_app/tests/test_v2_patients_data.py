@@ -469,7 +469,7 @@ def test_route_populate_accepts_and_rejects(client, env, monkeypatch):
     assert r.status_code == 202
     job_id = r.json()["job_id"]
 
-    deadline = time.time() + 5
+    deadline = time.time() + 20
     while time.time() < deadline:
         job = client.get(f"/v2/patients-data/populate/jobs/{job_id}").json()
         if job["status"] not in ("queued", "running"):

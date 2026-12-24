@@ -2,7 +2,12 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ApiService } from '../../../core/api.service';
-import { Neo4jPatientDetail, PatientAnswer, PatientQuestionId } from '../../../core/models';
+import {
+  Neo4jPatientDetail,
+  PatientAgentAnswer,
+  PatientAnswer,
+  PatientQuestionId,
+} from '../../../core/models';
 
 @Component({
   selector: 'app-multi-million-patient-details',
@@ -50,10 +55,66 @@ import { Neo4jPatientDetail, PatientAnswer, PatientQuestionId } from '../../../c
           <div class="answer" aria-live="polite">
             <p class="answer__question">{{ a.question }}</p>
             <p class="answer__text">{{ a.answer }}</p>
+            @if (a.rows.length) {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr>@for (k of columnsOf(a.rows); track k) { <th scope="col">{{ k }}</th> }</tr></thead>
+                  <tbody>
+                    @for (row of a.rows; track $index) {
+                      <tr>@for (k of columnsOf(a.rows); track k) { <td>{{ row[k] ?? '—' }}</td> }</tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
             <details class="answer__query">
               <summary>Show the query</summary>
               <code>{{ a.cypher }}</code>
             </details>
+          </div>
+        }
+
+        <form class="agent" (submit)="askFree($event)">
+          <label class="agent__label" for="agent-q">Or ask your own question</label>
+          <div class="agent__row">
+            <input id="agent-q" type="text" maxlength="500" placeholder="e.g. Which department was this patient admitted to?"
+                   [value]="freeQuestion()" (input)="freeQuestion.set($any($event.target).value)" />
+            <button class="btn btn--primary" type="submit" [disabled]="asking() || !freeQuestion().trim()">Ask the agent</button>
+          </div>
+          <div class="agent__examples" aria-label="Example questions">
+            <span class="agent__examples-label">Try:</span>
+            @for (ex of examples; track ex) {
+              <button class="chip" type="button" [disabled]="asking()" (click)="useExample(ex)">{{ ex }}</button>
+            }
+          </div>
+        </form>
+
+        @if (agentAnswer(); as g) {
+          <div class="answer answer--agent" aria-live="polite">
+            <p class="answer__question">{{ g.question }}</p>
+            <p class="answer__text">{{ g.answer }}</p>
+            <p class="answer__meta">
+              @if (g.rejected) { The agent could not write a safe query. } @else { Agent attempts: {{ g.attempts }} }
+            </p>
+            @if (g.rows.length) {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr>@for (k of columnsOf(g.rows); track k) { <th scope="col">{{ k }}</th> }</tr></thead>
+                  <tbody>
+                    @for (row of g.rows; track $index) {
+                      <tr>@for (k of columnsOf(g.rows); track k) { <td>{{ row[k] ?? '—' }}</td> }</tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @if (g.cypher) {
+              <details class="answer__query">
+                <summary>Show the query and steps</summary>
+                <code>{{ g.cypher }}</code>
+                <ol class="steps">@for (t of g.trace; track $index) { <li>{{ t }}</li> }</ol>
+              </details>
+            }
           </div>
         }
       </details>
@@ -86,6 +147,20 @@ import { Neo4jPatientDetail, PatientAnswer, PatientQuestionId } from '../../../c
     .answer__question { margin: 0 0 4px; font-weight: 700; color: #134e4a; }
     .answer__text { margin: 0 0 8px; color: #1e1b4b; }
     .answer__query summary { cursor: pointer; font-size: 0.85rem; color: #0f766e; }
+    .agent { margin-top: 14px; display: grid; gap: 6px; }
+    .agent__label { font-weight: 700; color: #312e81; font-size: 0.9rem; }
+    .agent__row { display: flex; gap: 8px; }
+    .agent__examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+    .agent__examples-label { font-size: 0.8rem; color: #475569; font-weight: 700; }
+    .chip { font: inherit; font-size: 0.8rem; padding: 4px 10px; border-radius: 999px; border: 1px solid #5eead4; background: #f0fdfa; color: #134e4a; cursor: pointer; }
+    .chip:hover:not(:disabled) { background: #ccfbf1; }
+    .chip:disabled { opacity: 0.5; cursor: default; }
+    .agent__row input { flex: 1; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; }
+    .answer--agent { margin-top: 12px; }
+    .answer__meta { margin: 0 0 8px; font-size: 0.85rem; color: #475569; }
+    .steps { margin: 6px 0 0; padding-left: 18px; font-size: 0.8rem; }
+    .answer .table-wrap { margin: 8px 0; overflow-x: auto; }
+    .answer .data-table th, .answer .data-table td { font-size: 0.82rem; }
     .answer__query code { display: block; margin-top: 6px; white-space: pre-wrap; word-break: break-all; font-size: 0.8rem; }
   `,
 })
@@ -101,6 +176,8 @@ export class MultiMillionPatientDetails implements OnInit {
     { id: 'treatment', label: 'What treatment was recorded?' },
   ];
   readonly asking = signal(false);
+  readonly freeQuestion = signal('');
+  readonly agentAnswer = signal<PatientAgentAnswer | null>(null);
   readonly askError = signal<string | null>(null);
   readonly answer = signal<PatientAnswer | null>(null);
 
@@ -121,10 +198,54 @@ export class MultiMillionPatientDetails implements OnInit {
     { key: 'record_type', label: 'Record type' },
   ];
 
+  readonly examples: string[] = [
+    'What diagnoses does this patient have?',
+    'Which department was this patient treated in?',
+    'What treatment was recorded?',
+    'Which branch is this patient at?',
+    'When was this patient admitted?',
+    'What is the record type and gender?',
+    'Summarise this patient in one sentence.',
+  ];
+
+  useExample(text: string): void {
+    this.freeQuestion.set(text);
+    this.runAgent(text);
+  }
+
+  askFree(event: Event): void {
+    event.preventDefault();
+    this.runAgent(this.freeQuestion().trim());
+  }
+
+  private runAgent(q: string): void {
+    if (!q) return;
+    this.freeQuestion.set(q);
+    this.asking.set(true);
+    this.askError.set(null);
+    this.answer.set(null);
+    this.agentAnswer.set(null);
+    this.svc.askPatientAgent(this.patientId(), q).subscribe({
+      next: (a) => {
+        this.agentAnswer.set(a);
+        this.asking.set(false);
+      },
+      error: (e: unknown) => {
+        this.askError.set(ApiService.errorMessage(e, this.svc.baseUrl));
+        this.asking.set(false);
+      },
+    });
+  }
+
+  columnsOf(rows: Record<string, unknown>[]): string[] {
+    return rows.length ? Object.keys(rows[0]) : [];
+  }
+
   ask(questionId: PatientQuestionId): void {
     this.asking.set(true);
     this.askError.set(null);
     this.answer.set(null);
+    this.agentAnswer.set(null);
     this.svc.askNeo4jPatient(this.patientId(), questionId).subscribe({
       next: (a) => {
         this.answer.set(a);
