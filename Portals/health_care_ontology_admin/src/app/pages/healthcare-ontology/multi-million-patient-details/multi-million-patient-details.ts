@@ -121,7 +121,7 @@ import {
 
       <details class="card card--blue how">
         <summary class="card-title">How the agent works</summary>
-        <p class="card-subtitle">Each question goes through these five steps. Only two steps use the LLM.</p>
+        <p class="card-subtitle">Each question goes through these five steps. Only steps 2 and 5 use the LLM. Step 1 uses an embedding model.</p>
         <ol class="flow" aria-label="Agent steps">
           <li class="flow__step flow__step--neo4j">
             <strong>1 Ground</strong>
@@ -137,9 +137,27 @@ import {
             <span class="flow__io"><b>Output:</b> one Cypher query text. It is a MATCH query that filters on $patient_id and returns at most 50 rows. It goes to step 3 Validate.</span>
             <em>LLM</em>
           </li>
-          <li class="flow__step flow__step--rules"><strong>3 Validate</strong><span>Rules block writes, queries that skip this patient's ID, and labels or relationships not in the schema. Failures retry with the reason.</span><em>Rules, no model</em></li>
-          <li class="flow__step flow__step--neo4j"><strong>4 Execute</strong><span>Neo4j runs the query with this patient's ID as a parameter.</span><em>Neo4j</em></li>
-          <li class="flow__step flow__step--llm"><strong>5 Answer</strong><span>The LLM writes a short answer from the returned rows only.</span><em>LLM</em></li>
+          <li class="flow__step flow__step--rules">
+            <strong>3 Validate</strong>
+            <span class="flow__io"><b>Input:</b> the Cypher query from step 2.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> rules check the query. They reject any write or procedure keyword, any query that does not start with MATCH, OPTIONAL MATCH or WITH, any query that does not filter on $patient_id, any label or relationship that is not in the schema, and any property the label does not have. A rejected query goes back to step 2 with the reason, up to three attempts. A LIMIT of 50 is added when missing.</span>
+            <span class="flow__io"><b>Output:</b> the query, approved, or a rejection reason that goes back to step 2.</span>
+            <em>Rules, no model</em>
+          </li>
+          <li class="flow__step flow__step--neo4j">
+            <strong>4 Execute</strong>
+            <span class="flow__io"><b>Input:</b> the approved Cypher query.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> Neo4j runs the query with the patient ID as its only parameter. The result is capped at 50 rows.</span>
+            <span class="flow__io"><b>Output:</b> the returned rows.</span>
+            <em>Neo4j</em>
+          </li>
+          <li class="flow__step flow__step--llm">
+            <strong>5 Answer</strong>
+            <span class="flow__io"><b>Input:</b> the user's question and up to 20 of the returned rows.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt asks the LLM for a 1 to 3 sentence answer that uses only those rows. A null value is reported as not recorded.</span>
+            <span class="flow__io"><b>Output:</b> the answer text. The page also shows the rows, the query and the steps.</span>
+            <em>LLM</em>
+          </li>
         </ol>
         <p class="how__owl"><strong>Where the OWL is used:</strong> the OWL file (healthcare_ontology_multi_million.owl) defines the 75 ontology concepts. The embedding sync turns them into the concept vectors that step 1 searches. The agent never reads the OWL file directly while answering. The OWL also supplies the generation criteria options on the Generate Patients Data page.</p>
       </details>
