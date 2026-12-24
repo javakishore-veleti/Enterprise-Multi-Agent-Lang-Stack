@@ -123,8 +123,20 @@ import {
         <summary class="card-title">How the agent works</summary>
         <p class="card-subtitle">Each question goes through these five steps. Only two steps use the LLM.</p>
         <ol class="flow" aria-label="Agent steps">
-          <li class="flow__step flow__step--neo4j"><strong>1 Ground</strong><span>Read this patient's stored values from Neo4j. Embed the question and rank the ontology concepts by vector similarity. The concepts come from a vector index built from the OWL file by the v2 embedding sync.</span><em>Neo4j + embedding model, no chat LLM</em></li>
-          <li class="flow__step flow__step--llm"><strong>2 Generate</strong><span>The LLM writes one read-only Cypher query from the question and the grounding.</span><em>LLM</em></li>
+          <li class="flow__step flow__step--neo4j">
+            <strong>1 Ground</strong>
+            <span class="flow__io"><b>Input:</b> the patient ID from the page and the user's question.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> reads the patient's stored values from Neo4j. Embeds the question with the embedding model, then ranks the concept vectors in the index by similarity. That index is created on the Data Management &gt; Patient Schemas page, and the v2 embedding sync fills it with the concepts from the OWL file.</span>
+            <span class="flow__io"><b>Output:</b> the patient's stored values and the five closest concept names with scores. Step 2 reads this output.</span>
+            <em>Neo4j + embedding model, no chat LLM</em>
+          </li>
+          <li class="flow__step flow__step--llm">
+            <strong>2 Generate</strong>
+            <span class="flow__io"><b>Input:</b> the user's question (the same one step 1 embedded) and the Ground output. On a retry only, also the rule that step 3 rejected the previous query for.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt combines the schema, the rules, the Ground output, and the question. The LLM writes one read-only Cypher query that uses the $patient_id parameter. The LLM does not write the answer here.</span>
+            <span class="flow__io"><b>Output:</b> one Cypher query text. It is a MATCH query that filters on $patient_id and returns at most 50 rows. It goes to step 3 Validate.</span>
+            <em>LLM</em>
+          </li>
           <li class="flow__step flow__step--rules"><strong>3 Validate</strong><span>Rules block writes, queries that skip this patient's ID, and labels or relationships not in the schema. Failures retry with the reason.</span><em>Rules, no model</em></li>
           <li class="flow__step flow__step--neo4j"><strong>4 Execute</strong><span>Neo4j runs the query with this patient's ID as a parameter.</span><em>Neo4j</em></li>
           <li class="flow__step flow__step--llm"><strong>5 Answer</strong><span>The LLM writes a short answer from the returned rows only.</span><em>LLM</em></li>
@@ -159,6 +171,8 @@ import {
     .flow__step { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; border: 2px solid; font-size: 0.85rem; background: #fff; }
     .flow__step strong { color: #1e1b4b; }
     .flow__step span { color: #334155; }
+    .flow__io { display: block; margin-top: 4px; }
+    .flow__io b { color: #1e1b4b; }
     .flow__step em { font-style: normal; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; justify-self: start; }
     .flow__step--llm { border-color: #7c3aed; } .flow__step--llm em { background: #ede9fe; color: #5b21b6; }
     .flow__step--neo4j { border-color: #0f766e; } .flow__step--neo4j em { background: #ccfbf1; color: #134e4a; }
