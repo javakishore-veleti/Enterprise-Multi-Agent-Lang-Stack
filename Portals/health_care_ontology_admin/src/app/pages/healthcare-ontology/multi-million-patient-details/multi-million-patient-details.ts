@@ -125,6 +125,7 @@ import {
         <ol class="flow" aria-label="Agent steps">
           <li class="flow__step flow__step--neo4j">
             <strong>1 Ground</strong>
+            <span class="flow__obj"><b>Objective:</b> Objective: give the model the real facts it cannot know. For the app, that means this patient's stored values and the ontology names that match the question. For the patient data, it means the answer is grounded in what is stored, not guessed. Why: the model cannot know that "high blood pressure" is stored as "Hypertension" unless we tell it.</span>
             <span class="flow__io"><b>Input:</b> the patient ID from the page and the user's question.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> reads the patient's stored values from Neo4j. Embeds the question with the embedding model, then ranks the concept vectors in the index by similarity. That index is created on the Data Management &gt; Patient Schemas page, and the v2 embedding sync fills it with the concepts from the OWL file.</span>
             <span class="flow__io"><b>Output:</b> the patient's stored values and the five closest concept names with scores. Step 2 reads this output.</span>
@@ -133,6 +134,7 @@ import {
           </li>
           <li class="flow__step flow__step--llm">
             <strong>2 Generate</strong>
+            <span class="flow__obj"><b>Objective:</b> Objective: turn the question into one read-only query for this patient's records. For the app, the model acts as a translator. For the patient data, the facts still come from Neo4j. Why: a question in plain words cannot be run against the graph until it becomes a query.</span>
             <span class="flow__io"><b>Input:</b> the user's question (the same one step 1 embedded) and the Ground output. On a retry only, also the rule that step 3 rejected the previous query for.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt combines the schema, the rules, the Ground output, and the question. The LLM writes one read-only Cypher query that uses the $patient_id parameter. The LLM does not write the answer here.</span>
             <span class="flow__io"><b>Output:</b> one Cypher query text. It is a MATCH query that filters on $patient_id and returns at most 50 rows. It goes to step 3 Validate.</span>
@@ -142,6 +144,7 @@ import {
           </li>
           <li class="flow__step flow__step--rules">
             <strong>3 Validate</strong>
+            <span class="flow__obj"><b>Objective:</b> Objective: stop unsafe or malformed queries before they reach the database. For the app, this keeps the agent read-only and scoped to one patient. For the patient data, a query that reads another patient or writes anything is blocked. Why: an invalid query would either change data or return the wrong patient's records.</span>
             <span class="flow__io"><b>Input:</b> the Cypher query from step 2.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> rules check the query. They reject any write or procedure keyword, any query that does not start with MATCH, OPTIONAL MATCH or WITH, any query that does not filter on $patient_id, any label or relationship that is not in the schema, and any property the label does not have. A rejected query goes back to step 2 with the reason, up to three attempts. A LIMIT of 50 is added when missing.</span>
             <span class="flow__io"><b>Output:</b> the query, approved, or a rejection reason that goes back to step 2.</span>
@@ -150,6 +153,7 @@ import {
           </li>
           <li class="flow__step flow__step--neo4j">
             <strong>4 Execute</strong>
+            <span class="flow__obj"><b>Objective:</b> Objective: read this patient's records from Neo4j and return them. For the app, this is the only step that touches the database. For the patient data, the stored records are the single source of truth. Why: the answer must come from the records, not from the model's memory.</span>
             <span class="flow__io"><b>Input:</b> the approved Cypher query.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> Neo4j runs the query with the patient ID as its only parameter. The result is capped at 50 rows.</span>
             <span class="flow__io"><b>Output:</b> the returned rows.</span>
@@ -158,6 +162,7 @@ import {
           </li>
           <li class="flow__step flow__step--llm">
             <strong>5 Answer</strong>
+            <span class="flow__obj"><b>Objective:</b> Objective: turn the returned rows into a short plain-language answer. For the app, this is what the user reads first. For the patient data, the rows stay on the page so the answer can be checked. Why: raw rows are hard to read, and a sentence is easier to act on.</span>
             <span class="flow__io"><b>Input:</b> the user's question and up to 20 of the returned rows.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt asks the LLM for a 1 to 3 sentence answer that uses only those rows. A null value is reported as not recorded.</span>
             <span class="flow__io"><b>Output:</b> the answer text. The page also shows the rows, the query and the steps.</span>
@@ -196,6 +201,7 @@ import {
     .flow__step strong { color: #1e1b4b; }
     .flow__step span { color: #334155; }
     .flow__io { display: block; margin-top: 4px; }
+    .flow__obj { display: block; margin-top: 4px; font-size: 0.82rem; color: #1e1b4b; background: rgba(255, 255, 255, 0.6); border-radius: 6px; padding: 4px 6px; }
     .flow__io b { color: #1e1b4b; }
     .flow__note { display: block; margin-top: 4px; font-size: 0.8rem; color: #475569; font-style: italic; }
     .flow__note b { font-style: normal; color: #334155; }
