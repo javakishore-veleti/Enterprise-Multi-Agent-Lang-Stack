@@ -6,12 +6,12 @@
 <rect x="50" y="464" width="224" height="18" fill="#a21caf"/>
 <text x="58" y="477" font-size="11" font-weight="bold" fill="#ffffff">loop  each selected folder</text>
 <rect x="50" y="800" width="1560" height="116" fill="#faf5ff" stroke="#a21caf" stroke-dasharray="5,4"/>
-<rect x="50" y="800" width="384" height="18" fill="#a21caf"/>
-<text x="58" y="813" font-size="11" font-weight="bold" fill="#ffffff">alt  spark-submit exits non-zero or is missing</text>
+<rect x="50" y="800" width="216" height="18" fill="#a21caf"/>
+<text x="58" y="813" font-size="11" font-weight="bold" fill="#ffffff">alt  load raises an error</text>
 <line x1="130" y1="82" x2="130" y2="1042" stroke="#7e22ce" stroke-dasharray="4,4"/>
 <rect x="55" y="24" width="150" height="58" rx="8" fill="#581c87"/>
-<text x="130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Airflow DAG</text>
-<text x="130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">patient_batch_generator</text>
+<text x="130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Generation job</text>
+<text x="130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">middleware generation job</text>
 <line x1="330" y1="82" x2="330" y2="1042" stroke="#7e22ce" stroke-dasharray="4,4"/>
 <rect x="255" y="24" width="150" height="58" rx="8" fill="#581c87"/>
 <text x="330" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Staging store</text>
@@ -30,8 +30,8 @@
 <text x="930" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">services/patients_data.py</text>
 <line x1="1130" y1="82" x2="1130" y2="1042" stroke="#7e22ce" stroke-dasharray="4,4"/>
 <rect x="1055" y="24" width="150" height="58" rx="8" fill="#581c87"/>
-<text x="1130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">spark-submit</text>
-<text x="1130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">scripts/spark/ingest_patient_batch.py</text>
+<text x="1130" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Loader</text>
+<text x="1130" y="66" text-anchor="middle" font-size="10" fill="#f5d0fe">services/patient_loader.py</text>
 <line x1="1330" y1="82" x2="1330" y2="1042" stroke="#7e22ce" stroke-dasharray="4,4"/>
 <rect x="1255" y="24" width="150" height="58" rx="8" fill="#581c87"/>
 <text x="1330" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">Neo4j</text>
@@ -59,15 +59,15 @@
 <line x1="730" y1="444" x2="530" y2="444" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
 <text x="630.0" y="438" text-anchor="middle" font-size="11" fill="#1e1b4b">202  job snapshot with job_id</text>
 <line x1="930" y1="500" x2="1130" y2="500" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
-<text x="1030.0" y="494" text-anchor="middle" font-size="11" fill="#1e1b4b">spark-submit ingest_patient_batch.py --batch-path &lt;folder&gt;</text>
+<text x="1030.0" y="494" text-anchor="middle" font-size="11" fill="#1e1b4b">load_batch_folder(folder): read *.jsonl</text>
 <line x1="1130" y1="538" x2="330" y2="538" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
-<text x="730.0" y="532" text-anchor="middle" font-size="11" fill="#1e1b4b">spark.read.json(folder)</text>
+<text x="730.0" y="532" text-anchor="middle" font-size="11" fill="#1e1b4b">read each *.jsonl record (async)</text>
 <line x1="1130" y1="576" x2="1330" y2="576" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
-<text x="1230.0" y="570" text-anchor="middle" font-size="11" fill="#1e1b4b">UNWIND batches of 1000: MERGE Patient, Branch, Diagnosis</text>
+<text x="1230.0" y="570" text-anchor="middle" font-size="11" fill="#1e1b4b">MERGE Patient, Branch, Diagnosis in batches of 1000</text>
 <line x1="1330" y1="614" x2="1130" y2="614" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
 <text x="1230.0" y="608" text-anchor="middle" font-size="11" fill="#1e1b4b">rows written (MERGE is idempotent)</text>
 <line x1="1130" y1="652" x2="930" y2="652" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
-<text x="1030.0" y="646" text-anchor="middle" font-size="11" fill="#1e1b4b">exit 0  INGESTED &lt;count&gt; records</text>
+<text x="1030.0" y="646" text-anchor="middle" font-size="11" fill="#1e1b4b">Loaded N records</text>
 <line x1="930" y1="690" x2="1330" y2="690" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
 <text x="1130.0" y="684" text-anchor="middle" font-size="11" fill="#1e1b4b">link diagnoses: vector search, MERGE (Diagnosis)-[:MAPS_TO]-&gt;concept</text>
 <line x1="1330" y1="728" x2="930" y2="728" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
@@ -75,7 +75,7 @@
 <line x1="930" y1="766" x2="1530" y2="766" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
 <text x="1230.0" y="760" text-anchor="middle" font-size="11" fill="#1e1b4b">move_batch(folder) to the archive location</text>
 <line x1="1130" y1="836" x2="930" y2="836" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arr)"/>
-<text x="1030.0" y="830" text-anchor="middle" font-size="11" fill="#1e1b4b">stderr tail</text>
+<text x="1030.0" y="830" text-anchor="middle" font-size="11" fill="#1e1b4b">error message</text>
 <line x1="930" y1="874" x2="930" y2="874" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>
 <text x="930.0" y="868" text-anchor="middle" font-size="11" fill="#1e1b4b">folder marked failed, folder stays in staging</text>
 <line x1="530" y1="926" x2="730" y2="926" stroke="#4c1d95" stroke-width="1.5" marker-end="url(#arr)"/>

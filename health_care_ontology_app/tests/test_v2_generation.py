@@ -166,7 +166,7 @@ def test_generate_writes_criteria_file_and_selected_values(tmp_path):
     assert names == [
         CRITERIA_FILE_NAME, "patients-0001.jsonl", "patients-0002.jsonl", "patients-0003.jsonl",
     ]
-    assert CRITERIA_FILE_NAME.startswith("_")  # Spark's JSON reader ignores it
+    assert CRITERIA_FILE_NAME.startswith("_")  # the loader skips it
     assert seen_at_first_file == [True]
 
     with open(os.path.join(folder, CRITERIA_FILE_NAME), encoding="utf-8") as fh:

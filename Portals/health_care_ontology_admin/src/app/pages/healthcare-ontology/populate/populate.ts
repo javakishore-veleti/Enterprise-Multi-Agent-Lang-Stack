@@ -57,7 +57,7 @@ const JOB_LABELS: Record<PopulateJobStatus, { text: string; css: string }> = {
         <span class="banner__icon" aria-hidden="true">{{ b.kind === 'success' ? '✓' : b.kind === 'danger' ? '!' : 'i' }}</span>
         <div>
           <strong>{{ b.title }}</strong>
-          <span>{{ b.text }}</span>
+          @if (b.text) { <span>{{ b.text }}</span> }
         </div>
       </div>
     }
@@ -355,10 +355,11 @@ export class Populate implements OnInit {
   private onJobFinished(snapshot: PopulateJob): void {
     this.stopPolling();
     const kind: BannerKind = snapshot.status === 'completed' ? 'success' : snapshot.status === 'failed' ? 'danger' : 'warning';
+    const anyIngested = snapshot.folders.some((f) => f.status === 'ingested');
     this.banner.set({
       kind,
       title: JOB_LABELS[snapshot.status].text,
-      text: 'The batch list has been refreshed. Ingested folders no longer appear under pending.',
+      text: anyIngested ? 'The batch list has been refreshed. Ingested folders no longer appear under pending.' : '',
     });
     this.loadBatches();
   }

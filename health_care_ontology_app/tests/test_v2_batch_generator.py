@@ -1,14 +1,11 @@
-"""v2 patient batch generator, Spark ingest writer, and Airflow DAG (offline)."""
+"""v2 patient batch generator (offline)."""
 
 from __future__ import annotations
 
-import ast
-import importlib.util
 import json
 import os
 import re
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 
@@ -18,19 +15,11 @@ from services.patient_batch_generator import (
     generate_batch,
 )
 
-APP_DIR = Path(__file__).resolve().parents[1]
 REQUIRED_KEYS = {
     "patient_id", "first_name", "last_name", "date_of_birth", "gender",
     "branch_code", "diagnosis_code", "diagnosis_name", "admitted_on",
 }
 NOW = datetime(2026, 12, 24, 9, 30, 5)
-
-
-def _load_module(rel_path: str, name: str):
-    spec = importlib.util.spec_from_file_location(name, APP_DIR / rel_path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _read_lines(folder: str):
@@ -87,97 +76,3 @@ def test_invalid_arguments(tmp_path):
         generate_batch(0, str(tmp_path), now=NOW)
     with pytest.raises(ValueError):
         generate_batch(10, str(tmp_path), now=NOW, batch_size=10001)
-
-
-class FakeTx:
-    def __init__(self, log):
-        self.log = log
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-    def run(self, query, **params):
-        self.log.append((query, len(params["rows"])))
-
-
-class FakeSession:
-    def __init__(self, log):
-        self.log = log
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-    def begin_transaction(self):
-        return FakeTx(self.log)
-
-
-class FakeDriver:
-    def __init__(self):
-        self.log = []
-        self.closed = False
-        self.session_db = None
-
-    def session(self, database=None):
-        self.session_db = database
-        return FakeSession(self.log)
-
-    def close(self):
-        self.closed = True
-
-
-def test_ingest_writer_batches_and_merges(batch):
-    ingest = _load_module("scripts/spark/ingest_patient_batch.py", "ingest_patient_batch")
-    rows = _read_lines(batch["folder"])
-    driver = FakeDriver()
-    seen_auth = {}
-
-    def factory(uri, auth):
-        seen_auth.update(uri=uri, auth=auth)
-        return driver
-
-    written = ingest.write_partition(
-        rows, uri="bolt://x:7687", username="u", password="p", database="db",
-        driver_factory=factory,
-    )
-
-    assert written == 25000
-    assert seen_auth == {"uri": "bolt://x:7687", "auth": ("u", "p")}
-    assert driver.closed is True
-    assert driver.session_db == "db"
-    assert len(driver.log) == 25
-    assert all(q == ingest.INGEST_CYPHER for q, _ in driver.log)
-    assert [n for _, n in driver.log[:-1]] == [1000] * 24
-    assert driver.log[-1][1] == 1000
-    assert "MERGE (p:Patient {patient_id: r.patient_id})" in ingest.INGEST_CYPHER
-    assert "UNWIND $rows AS r" in ingest.INGEST_CYPHER
-
-
-def test_ingest_writer_closes_driver_on_error():
-    ingest = _load_module("scripts/spark/ingest_patient_batch.py", "ingest_patient_batch_err")
-
-    class Boom(FakeDriver):
-        def session(self, database=None):
-            raise RuntimeError("down")
-
-    driver = Boom()
-    with pytest.raises(RuntimeError):
-        ingest.write_partition(
-            [{"patient_id": "P1"}], uri="u", username="a", password="b", database="d",
-            driver_factory=lambda uri, auth: driver,
-        )
-    assert driver.closed is True
-
-
-def test_dag_parses_and_declares_task():
-    source = (APP_DIR / "airflow" / "dags" / "patient_batch_generator_dag.py").read_text(encoding="utf-8")
-    tree = ast.parse(source)
-    literals = {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
-    assert "patient_batch_generator" in literals
-    assert "generate_batch" in literals
-    assert "{{ params.total_records }}" in source  # Jinja braces stay literal

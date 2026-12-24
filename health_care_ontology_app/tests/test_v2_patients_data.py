@@ -1,6 +1,5 @@
 import json
 import re
-import subprocess
 import time
 from datetime import date
 from pathlib import Path
@@ -28,7 +27,6 @@ def env(tmp_path, monkeypatch):
         "patients_default_staging_dir": str(staging),
         "patients_archive_dir": str(archive),
         "patients_settings_path": str(tmp_path / "patients_data_settings.json"),
-        "spark_submit_bin": "spark-submit",
         "project_root": str(tmp_path),
         "neo4j_uri": "bolt://fake:7687",
         "neo4j_username": "neo4j",
@@ -195,7 +193,7 @@ def test_local_move_batch_into_archive(tmp_path):
     make_batch(staging, STAGING_NAME)
     store = patients_data.LocalBatchStore(str(staging))
 
-    assert store.spark_path(STAGING_NAME) == str(staging / STAGING_NAME)
+    assert store.loader_path(STAGING_NAME) == str(staging / STAGING_NAME)
     new_path = store.move_batch(STAGING_NAME, str(archive))
 
     assert new_path == str(archive / STAGING_NAME)
@@ -337,11 +335,11 @@ def test_populate_job_success_moves_to_archive(env, monkeypatch):
     make_batch(staging, STAGING_NAME)
     calls = []
 
-    def fake_run(cmd, **kwargs):
-        calls.append((cmd, kwargs))
-        return subprocess.CompletedProcess(cmd, 0, stdout="log line\nIngested 20 records\n", stderr="")
+    def fake_load(path, **kwargs):
+        calls.append(path)
+        return {"records": 20, "skipped": 0, "files": 2}
 
-    monkeypatch.setattr(patients_data.subprocess, "run", fake_run)
+    monkeypatch.setattr(patients_data, "load_batch_folder", fake_load)
     import services.diagnosis_linker as linker
     monkeypatch.setattr(
         linker, "link_diagnoses_from_settings",
@@ -353,25 +351,20 @@ def test_populate_job_success_moves_to_archive(env, monkeypatch):
     job = _wait_for_job(snapshot["job_id"])
     assert job["status"] == "completed"
     assert job["items"][0]["status"] == "ingested"
-    assert job["items"][0]["message"] == "Ingested 20 records; linked 4 of 6 diagnoses"
+    assert job["items"][0]["message"] == "Loaded 20 records; linked 4 of 6 diagnoses"
     assert (archive / STAGING_NAME / "part-0.jsonl").exists()
     assert not (staging / STAGING_NAME).exists()
-
-    cmd, kwargs = calls[0]
-    assert cmd[0] == "spark-submit"
-    assert cmd[1].endswith("scripts/spark/ingest_patient_batch.py")
-    assert cmd[2:] == ["--batch-path", str(staging / STAGING_NAME)]
-    assert kwargs["timeout"] == 3600
+    assert calls == [str(staging / STAGING_NAME)]
 
 
 def test_populate_job_failure_keeps_batch_in_staging(env, monkeypatch):
     staging = Path(env["patients_default_staging_dir"])
     make_batch(staging, STAGING_NAME)
 
-    def fake_run(cmd, **kwargs):
-        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="boom " * 400)
+    def fake_load(path, **kwargs):
+        raise RuntimeError("boom " * 400)
 
-    monkeypatch.setattr(patients_data.subprocess, "run", fake_run)
+    monkeypatch.setattr(patients_data, "load_batch_folder", fake_load)
     job = _wait_for_job(patients_data.start_populate_job([STAGING_NAME])["job_id"])
     assert job["status"] == "failed"
     assert job["items"][0]["status"] == "failed"
@@ -379,16 +372,16 @@ def test_populate_job_failure_keeps_batch_in_staging(env, monkeypatch):
     assert (staging / STAGING_NAME).exists()
 
 
-def test_missing_spark_submit_marks_failed(env, monkeypatch):
+def test_remote_batch_fails_with_clear_message(env, monkeypatch):
     make_batch(Path(env["patients_default_staging_dir"]), STAGING_NAME)
 
-    def fake_run(cmd, **kwargs):
-        raise FileNotFoundError(cmd[0])
+    def fake_load(path, **kwargs):
+        raise ValueError("Loading from S3 or Azure is not available in this version.")
 
-    monkeypatch.setattr(patients_data.subprocess, "run", fake_run)
+    monkeypatch.setattr(patients_data, "load_batch_folder", fake_load)
     job = _wait_for_job(patients_data.start_populate_job([STAGING_NAME])["job_id"])
     assert job["status"] == "failed"
-    assert "spark-submit not found" in job["items"][0]["message"]
+    assert "not available in this version" in job["items"][0]["message"]
 
 
 def test_populate_rejects_non_pending_folders(env):
@@ -469,8 +462,8 @@ def test_route_populate_accepts_and_rejects(client, env, monkeypatch):
     make_batch(staging, STAGING_NAME)
 
     monkeypatch.setattr(
-        patients_data.subprocess, "run",
-        lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr=""),
+        patients_data, "load_batch_folder",
+        lambda path, **kw: {"records": 1, "skipped": 0, "files": 1},
     )
     r = client.post("/v2/patients-data/populate", json={"folders": [STAGING_NAME]})
     assert r.status_code == 202

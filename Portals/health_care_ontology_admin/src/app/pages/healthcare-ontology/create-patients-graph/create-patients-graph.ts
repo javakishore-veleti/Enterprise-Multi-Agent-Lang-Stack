@@ -25,7 +25,7 @@ const JOB_LABELS: Record<PopulateJobStatus, { text: string; css: string }> = {
 };
 
 interface Banner {
-  kind: 'info' | 'success' | 'warning';
+  kind: 'info' | 'success' | 'warning' | 'danger';
   title: string;
   text: string;
 }
@@ -140,8 +140,8 @@ interface Banner {
 
         @if (banner(); as b) {
           <div class="banner banner--{{ b.kind }}" role="status">
-            <span class="banner__icon" aria-hidden="true">{{ b.kind === 'success' ? '✓' : b.kind === 'warning' ? '!' : 'i' }}</span>
-            <div><strong>{{ b.title }}</strong><span>{{ b.text }}</span></div>
+            <span class="banner__icon" aria-hidden="true">{{ b.kind === 'success' ? '✓' : b.kind === 'warning' || b.kind === 'danger' ? '!' : 'i' }}</span>
+            <div><strong>{{ b.title }}</strong>@if (b.text) { <span>{{ b.text }}</span> }</div>
           </div>
         }
 
@@ -340,11 +340,12 @@ export class CreatePatientsGraph implements OnInit {
 
   private onJobFinished(snapshot: PopulateJob): void {
     this.stopPolling();
-    const kind: Banner['kind'] = snapshot.status === 'completed' ? 'success' : 'warning';
+    const kind: Banner['kind'] = snapshot.status === 'completed' ? 'success' : snapshot.status === 'failed' ? 'danger' : 'warning';
+    const anyLoaded = snapshot.folders.some((f) => f.status === 'ingested');
     this.banner.set({
       kind,
       title: JOB_LABELS[snapshot.status].text,
-      text: 'The batch list has been refreshed. Loaded folders no longer appear under pending.',
+      text: anyLoaded ? 'The batch list has been refreshed. Loaded folders no longer appear under pending.' : '',
     });
     this.search();
   }

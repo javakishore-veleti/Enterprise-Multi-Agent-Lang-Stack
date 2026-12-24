@@ -7,7 +7,7 @@ Layout produced under ``base_dir``::
     ...
 
 Each file holds at most ``MAX_RECORDS_PER_FILE`` records. Only local files are
-written; the PySpark job in ``scripts/spark/ingest_patient_batch.py`` loads them.
+written; ``services.patient_loader`` loads them into Neo4j.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 BATCH_NAME_FORMAT = "%Y-%m-%d-%H-%M-%S"
 MAX_RECORDS_PER_FILE = 10000
-# Starts with an underscore on purpose: Spark's JSON reader ignores such files.
+# Starts with an underscore on purpose: the loader skips such files.
 CRITERIA_FILE_NAME = "_generation_criteria.json"
 SELECTION_FIELDS = ("department", "treatment", "record_type")
 

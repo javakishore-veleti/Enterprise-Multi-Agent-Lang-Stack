@@ -2,7 +2,7 @@
 
 Batches are folders named YYYY-MM-DD-HH-MM-SS that hold *.jsonl files. They
 sit in a staging location (local folder, s3://bucket/prefix or
-azure://container/prefix) until a Spark job ingests them into Neo4j, after
+azure://container/prefix) until the populate job loads them into Neo4j, after
 which they are moved to the archive location.
 """
 
@@ -13,7 +13,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import threading
 import uuid
 from abc import ABC, abstractmethod
@@ -22,12 +21,12 @@ from pathlib import Path
 from typing import Any
 
 from core.config import get_settings
+from services.patient_loader import load_batch_folder
 
 BATCH_NAME_FORMAT = "%Y-%m-%d-%H-%M-%S"
 BATCH_NAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}$")
 ARCHIVE_SUFFIX = "Archived/Raw/PatientsData/Neo4j-Ingest"
-SPARK_JOB_TIMEOUT_SECONDS = 3600
-STDERR_TAIL_CHARS = 1000
+ERROR_MESSAGE_CHARS = 1000
 STATUS_FILTERS = ("pending", "ingested", "all")
 
 
@@ -178,7 +177,7 @@ class BatchStore(ABC):
         ...
 
     @abstractmethod
-    def spark_path(self, name: str) -> str:
+    def loader_path(self, name: str) -> str:
         ...
 
     @abstractmethod
@@ -206,7 +205,7 @@ class LocalBatchStore(BatchStore):
             })
         return items
 
-    def spark_path(self, name: str) -> str:
+    def loader_path(self, name: str) -> str:
         return str(Path(self.root) / name)
 
     def move_batch(self, name: str, dest_location: str) -> str:
@@ -260,7 +259,7 @@ class S3BatchStore(BatchStore):
                 items.append({"name": name, "file_count": file_count, "total_bytes": total_bytes})
         return items
 
-    def spark_path(self, name: str) -> str:
+    def loader_path(self, name: str) -> str:
         return f"s3://{self.bucket}/{self._key_prefix(name).rstrip('/')}"
 
     def move_batch(self, name: str, dest_location: str) -> str:
@@ -340,7 +339,7 @@ class AzureBlobStore(BatchStore):
             items.append({"name": name, "file_count": file_count, "total_bytes": total_bytes})
         return items
 
-    def spark_path(self, name: str) -> str:
+    def loader_path(self, name: str) -> str:
         return f"azure://{self.container}/{self._key_prefix(name).rstrip('/')}"
 
     def move_batch(self, name: str, dest_location: str) -> str:
@@ -425,10 +424,6 @@ def _redact(text: str) -> str:
     return text
 
 
-def _tail(text: str) -> str:
-    return _redact(text.strip()[-STDERR_TAIL_CHARS:])
-
-
 def _snapshot(job: dict) -> dict:
     return copy.deepcopy(job)
 
@@ -466,49 +461,27 @@ def _finalize(job_id: str) -> None:
         job["updated_at"] = datetime.now(timezone.utc).isoformat()
 
 
-def _run_spark(folder_path: str) -> tuple[bool, str]:
-    settings = get_settings()
-    script = Path(settings["project_root"]) / "scripts" / "spark" / "ingest_patient_batch.py"
-    cmd = [settings["spark_submit_bin"], str(script), "--batch-path", folder_path]
-    try:
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=SPARK_JOB_TIMEOUT_SECONDS,
-            env=os.environ.copy(),
-        )
-    except FileNotFoundError:
-        return False, f"spark-submit not found: {settings['spark_submit_bin']}"
-    except subprocess.TimeoutExpired:
-        return False, f"spark-submit timed out after {SPARK_JOB_TIMEOUT_SECONDS} seconds"
-    if proc.returncode != 0:
-        return False, _tail(proc.stderr or proc.stdout or f"exit code {proc.returncode}")
-    lines = [line for line in (proc.stdout or "").strip().splitlines() if line.strip()]
-    return True, _redact(lines[-1]) if lines else "ingested"
-
-
 def _run_job(job_id: str, location: str, folders: list[str]) -> None:
+    from services.diagnosis_linker import link_diagnoses_from_settings
+
     _set_job_status(job_id, "running")
     store = store_for(location)
     archive = archive_location_for(location)
     for index, name in enumerate(folders):
         _set_item(job_id, index, status="running")
         try:
-            ok, message = _run_spark(store.spark_path(name))
-            if ok:
-                # Link before archiving: if linking fails the folder stays in
-                # staging, and a retry is safe because every write uses MERGE.
-                from services.diagnosis_linker import link_diagnoses_from_settings
-
-                linked = link_diagnoses_from_settings()
-                store.move_batch(name, archive)
-                summary = f"{message}; linked {linked['linked']} of {linked['diagnoses']} diagnoses"
-                _set_item(job_id, index, status="ingested", message=summary)
-            else:
-                _set_item(job_id, index, status="failed", message=message)
+            loaded = load_batch_folder(store.loader_path(name))
+            # Link before archiving: if linking fails the folder stays in
+            # staging, and a retry is safe because every write uses MERGE.
+            linked = link_diagnoses_from_settings()
+            store.move_batch(name, archive)
+            summary = (
+                f"Loaded {loaded['records']} records; "
+                f"linked {linked['linked']} of {linked['diagnoses']} diagnoses"
+            )
+            _set_item(job_id, index, status="ingested", message=summary)
         except Exception as exc:  # keep the job going for the other folders
-            _set_item(job_id, index, status="failed", message=_redact(f"{type(exc).__name__}: {exc}")[-STDERR_TAIL_CHARS:])
+            _set_item(job_id, index, status="failed", message=_redact(f"{type(exc).__name__}: {exc}")[-ERROR_MESSAGE_CHARS:])
     _finalize(job_id)
 
 
