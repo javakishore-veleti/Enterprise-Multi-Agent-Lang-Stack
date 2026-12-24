@@ -40,3 +40,17 @@ def patient_detail(patient_id: str):
     if patient is None:
         raise HTTPException(status_code=404, detail="Patient not found")
     return patient
+
+
+@router.post("/neo4j/patients/{patient_id}/ask")
+def ask_patient(patient_id: str, body: dict):
+    """Answer one fixed question about this patient. Only the patient's own records are read."""
+    from services import patient_qa
+
+    question_id = str(body.get("question_id", ""))
+    if question_id not in patient_qa.QUESTIONS:
+        raise HTTPException(status_code=422, detail="question_id must be one of: " + ", ".join(patient_qa.QUESTIONS))
+    try:
+        return patient_qa.answer_question(patient_id, question_id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Neo4j lookup failed: {exc}") from exc

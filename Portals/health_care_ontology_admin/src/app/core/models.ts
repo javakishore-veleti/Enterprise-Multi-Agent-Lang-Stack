@@ -299,3 +299,13 @@ export interface Neo4jPatientCriteria {
 export interface Neo4jPatientDetail extends Neo4jPatientRowBase {
   diagnoses: { code: string | null; name: string | null }[];
 }
+
+export type PatientQuestionId = 'summary' | 'diagnoses' | 'treatment';
+
+export interface PatientAnswer {
+  question_id: PatientQuestionId;
+  question: string;
+  answer: string;
+  rows: Record<string, unknown>[];
+  cypher: string;
+}

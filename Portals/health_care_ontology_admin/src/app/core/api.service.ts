@@ -14,6 +14,8 @@ import {
   PatientDiagnoses,
   Neo4jPatientCriteria,
   Neo4jPatientDetail,
+  PatientAnswer,
+  PatientQuestionId,
   Neo4jPatientSearchResponse,
   PatientSearchCriteria,
   PatientSearchResponse,
@@ -162,6 +164,15 @@ export class ApiService {
   getNeo4jPatient(patientId: string): Observable<Neo4jPatientDetail> {
     return this.http.get<Neo4jPatientDetail>(
       this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}`),
+      this.options(),
+    );
+  }
+
+  /** Answers one fixed question about this patient from Neo4j. */
+  askNeo4jPatient(patientId: string, questionId: PatientQuestionId): Observable<PatientAnswer> {
+    return this.http.post<PatientAnswer>(
+      this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/ask`),
+      { question_id: questionId },
       this.options(),
     );
   }
