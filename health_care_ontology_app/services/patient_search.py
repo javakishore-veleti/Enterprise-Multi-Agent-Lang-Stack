@@ -43,6 +43,50 @@ def normalise_criteria(criteria: dict[str, Any]) -> dict[str, str]:
     return {key: str(criteria.get(key) or "").strip() for key in CRITERIA_FIELDS}
 
 
+PATIENT_CYPHER = """
+MATCH (p:Patient {patient_id: $patient_id})
+OPTIONAL MATCH (p)-[:HAS_DIAGNOSIS]->(d:Diagnosis)
+RETURN p.patient_id AS patient_id, p.first_name AS first_name, p.last_name AS last_name,
+       p.date_of_birth AS date_of_birth, p.gender AS gender, p.branch_code AS branch_code,
+       p.admitted_on AS admitted_on, p.department AS department, p.treatment AS treatment,
+       p.record_type AS record_type,
+       collect(DISTINCT {code: d.code, name: d.name}) AS diagnoses
+"""
+
+
+def get_patient(
+    patient_id: str,
+    *,
+    driver_factory: Callable[..., Any] | None = None,
+    session_runner: Callable[[str, dict], list[dict]] | None = None,
+) -> dict | None:
+    """Return one patient with their diagnoses, or None when the ID is unknown."""
+    from core.config import get_settings
+
+    params = {"patient_id": patient_id.strip()}
+    if session_runner is None:
+        settings = get_settings()
+        if driver_factory is None:
+            from neo4j import GraphDatabase
+            driver_factory = GraphDatabase.driver
+        driver = driver_factory(
+            settings["neo4j_uri"], auth=(settings["neo4j_username"], settings["neo4j_password"])
+        )
+        try:
+            with driver.session(database=settings["neo4j_database"]) as session:
+                rows = [dict(r) for r in session.run(PATIENT_CYPHER, **params)]
+        finally:
+            driver.close()
+    else:
+        rows = session_runner(PATIENT_CYPHER, params)
+
+    if not rows or rows[0].get("patient_id") is None:
+        return None
+    row = rows[0]
+    row["diagnoses"] = [d for d in (row.get("diagnoses") or []) if d.get("code") or d.get("name")]
+    return row
+
+
 def search_patients(
     criteria: dict[str, Any],
     *,

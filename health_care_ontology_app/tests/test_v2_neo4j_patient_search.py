@@ -61,3 +61,22 @@ def test_limit_parameter_fetches_one_extra_row(monkeypatch):
     patient_search.search_patients({"name": "x"}, session_runner=runner)
     assert seen["limit"] == 1001
     assert seen["name"] == "x"
+
+
+def test_get_patient_returns_row_with_diagnoses():
+    rows = [{"patient_id": "P1", "first_name": "Ann", "diagnoses": [{"code": "I10", "name": "HTN"}, {"code": None, "name": None}]}]
+    patient = patient_search.get_patient("P1", session_runner=lambda cypher, params: rows)
+    assert patient["first_name"] == "Ann"
+    assert patient["diagnoses"] == [{"code": "I10", "name": "HTN"}]
+
+
+def test_get_patient_unknown_returns_none():
+    assert patient_search.get_patient("NOPE", session_runner=lambda c, p: [{"patient_id": None}]) is None
+    assert patient_search.get_patient("NOPE", session_runner=lambda c, p: []) is None
+
+
+def test_detail_route_404_for_unknown(monkeypatch):
+    monkeypatch.setattr(v2_neo4j_patients_search.patient_search, "get_patient", lambda pid: None)
+    app = FastAPI()
+    app.include_router(v2_neo4j_patients_search.router)
+    assert TestClient(app).get("/v2/neo4j/patients/NOPE").status_code == 404

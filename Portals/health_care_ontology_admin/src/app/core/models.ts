@@ -262,7 +262,7 @@ export interface PatientSearchCriteria {
   diagnosis: string;
 }
 
-export interface Neo4jPatientRow {
+export interface Neo4jPatientRowBase {
   patient_id: string | null;
   first_name: string | null;
   last_name: string | null;
@@ -276,6 +276,8 @@ export interface Neo4jPatientRow {
   diagnosis_code: string | null;
   diagnosis_name: string | null;
 }
+
+export interface Neo4jPatientRow extends Neo4jPatientRowBase {}
 
 export interface Neo4jPatientSearchResponse {
   max_rows: number;
@@ -292,4 +294,8 @@ export interface Neo4jPatientCriteria {
   department: string;
   treatment: string;
   diagnosis: string;
+}
+
+export interface Neo4jPatientDetail extends Neo4jPatientRowBase {
+  diagnoses: { code: string | null; name: string | null }[];
 }

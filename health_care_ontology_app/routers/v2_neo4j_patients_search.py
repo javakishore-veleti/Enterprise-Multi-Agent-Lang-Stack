@@ -28,3 +28,15 @@ def search(
         return patient_search.search_patients(criteria)
     except Exception as exc:  # Neo4j unreachable or query failed
         raise HTTPException(status_code=503, detail=f"Neo4j search failed: {exc}") from exc
+
+
+@router.get("/neo4j/patients/{patient_id}")
+def patient_detail(patient_id: str):
+    """One patient with all stored fields and their diagnoses."""
+    try:
+        patient = patient_search.get_patient(patient_id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Neo4j lookup failed: {exc}") from exc
+    if patient is None:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    return patient

@@ -13,6 +13,7 @@ import {
   Patient,
   PatientDiagnoses,
   Neo4jPatientCriteria,
+  Neo4jPatientDetail,
   Neo4jPatientSearchResponse,
   PatientSearchCriteria,
   PatientSearchResponse,
@@ -155,6 +156,14 @@ export class ApiService {
       if (value) params = params.set(key, value);
     }
     return this.http.get<Neo4jPatientSearchResponse>(this.url('/v2/neo4j/patients/search'), this.options(params));
+  }
+
+  /** One patient from Neo4j with all stored fields and diagnoses. */
+  getNeo4jPatient(patientId: string): Observable<Neo4jPatientDetail> {
+    return this.http.get<Neo4jPatientDetail>(
+      this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}`),
+      this.options(),
+    );
   }
 
   /** Turns an HTTP failure into a message a non-developer can act on. */
