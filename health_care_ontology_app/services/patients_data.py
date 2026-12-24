@@ -497,8 +497,14 @@ def _run_job(job_id: str, location: str, folders: list[str]) -> None:
         try:
             ok, message = _run_spark(store.spark_path(name))
             if ok:
+                # Link before archiving: if linking fails the folder stays in
+                # staging, and a retry is safe because every write uses MERGE.
+                from services.diagnosis_linker import link_diagnoses_from_settings
+
+                linked = link_diagnoses_from_settings()
                 store.move_batch(name, archive)
-                _set_item(job_id, index, status="ingested", message=message)
+                summary = f"{message}; linked {linked['linked']} of {linked['diagnoses']} diagnoses"
+                _set_item(job_id, index, status="ingested", message=summary)
             else:
                 _set_item(job_id, index, status="failed", message=message)
         except Exception as exc:  # keep the job going for the other folders

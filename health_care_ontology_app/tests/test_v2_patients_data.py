@@ -342,13 +342,18 @@ def test_populate_job_success_moves_to_archive(env, monkeypatch):
         return subprocess.CompletedProcess(cmd, 0, stdout="log line\nIngested 20 records\n", stderr="")
 
     monkeypatch.setattr(patients_data.subprocess, "run", fake_run)
+    import services.diagnosis_linker as linker
+    monkeypatch.setattr(
+        linker, "link_diagnoses_from_settings",
+        lambda *a, **k: {"diagnoses": 6, "linked": 4, "skipped": 2, "min_score": 0.6},
+    )
     snapshot = patients_data.start_populate_job([STAGING_NAME])
     assert snapshot["status"] in ("queued", "running", "completed")
 
     job = _wait_for_job(snapshot["job_id"])
     assert job["status"] == "completed"
     assert job["items"][0]["status"] == "ingested"
-    assert job["items"][0]["message"] == "Ingested 20 records"
+    assert job["items"][0]["message"] == "Ingested 20 records; linked 4 of 6 diagnoses"
     assert (archive / STAGING_NAME / "part-0.jsonl").exists()
     assert not (staging / STAGING_NAME).exists()
 
