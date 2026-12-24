@@ -22,7 +22,7 @@ interface Detail {
   template: `
     <header class="page-header">
       <div>
-        <p class="eyebrow">Healthcare Ontology</p>
+        <p class="eyebrow">Data Management</p>
         <h1>Patient Data</h1>
         <p class="page-header__lead">
           Patients recorded in the ontology, with the diagnoses and treatments linked to each one.

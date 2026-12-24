@@ -35,7 +35,7 @@ const JOB_LABELS: Record<GenerationJobStatus, { text: string; css: string }> = {
   template: `
     <header class="page-header">
       <div>
-        <p class="eyebrow">Healthcare Ontology</p>
+        <p class="eyebrow">Data Management</p>
         <h1>Generate Patients Data</h1>
         <p class="page-header__lead">
           Choose the criteria taken from the OWL file and how many patient records to create. The records are written

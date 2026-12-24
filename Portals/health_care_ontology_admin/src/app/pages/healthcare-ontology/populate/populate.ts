@@ -43,7 +43,7 @@ const JOB_LABELS: Record<PopulateJobStatus, { text: string; css: string }> = {
   template: `
     <header class="page-header">
       <div>
-        <p class="eyebrow">Healthcare Ontology</p>
+        <p class="eyebrow">Data Management</p>
         <h1>Populate</h1>
         <p class="page-header__lead">
           Ingest staged patient batches into Neo4j. Each batch is a folder that the pipeline has not ingested yet.
