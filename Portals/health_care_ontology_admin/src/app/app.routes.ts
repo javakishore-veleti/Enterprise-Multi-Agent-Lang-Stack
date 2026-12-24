@@ -8,7 +8,6 @@ const DATA_MANAGEMENT_NAV: SidebarItem[] = [
     hint: 'Indexes, schemas and Neo4j loads',
     children: [
       { label: 'Embeddings Sync', route: 'embeddings-sync', hint: 'Vector index for concepts' },
-      { label: 'Neo4j Graph Load', route: 'neo4j-load', hint: 'Ontology individuals and relations' },
       { label: 'Patient Schemas', route: 'patient-schemas', hint: 'Multi-million patient Neo4j schemas' },
       { label: 'Patients Schema Neo4j queries', route: 'patient-schema-queries', hint: 'Read-only Cypher checks' },
     ],
@@ -29,6 +28,7 @@ const DATA_MANAGEMENT_NAV: SidebarItem[] = [
         hint: 'Sample and staged patient data',
         children: [
           { label: 'Patient Data', route: 'patient-data', hint: 'Patients, diagnoses and treatments' },
+          { label: 'Neo4j Graph Load', route: 'neo4j-load', hint: 'Load sample OWL individuals into Neo4j' },
           { label: 'Populate', route: 'populate', hint: 'Load staged patient batches into Neo4j' },
           { label: 'Batches by Date', route: 'batches-by-date', hint: 'Find batch folders by date range' },
         ],
