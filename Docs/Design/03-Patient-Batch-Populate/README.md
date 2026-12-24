@@ -17,7 +17,8 @@ Notes:
 - Staging defaults to `~/runtime_data/Enterprise_AI_HealthCare_Ontology_App/Datasets/Raw/Patients_Data/Staging_Location`. A user can override it with a local folder, `s3://` or `azure://`.
 - Archive destination: `~/runtime_data/Enterprise_AI_HealthCare_Ontology_App/Archived/Raw/PatientsData/Neo4j-Ingest` for local staging. For S3 and Azure it is the `Archived/Raw/PatientsData/Neo4j-Ingest` prefix in the same bucket or container.
 - The Spark job writes with `MERGE`, so re-running it on the same folder does not duplicate nodes.
-- A failed folder stays in staging, and its job message shows the stderr tail.
+- After a successful ingest, each diagnosis is linked to its closest ontology concept with `MAPS_TO`. The folder is archived only after the linking succeeds.
+- A failed ingest or link keeps the folder in staging, and its job message shows the error. A retry is safe because every write uses `MERGE`.
 - Relationship types use underscores (`AT_BRANCH`, `HAS_DIAGNOSIS`). The original sample load writes `HASDIAGNOSIS` without an underscore.
 
 ## Multi-million patient data in Neo4j
@@ -51,4 +52,12 @@ ORDER BY patients DESC
 MATCH (p:Patient) WHERE p.patient_id IS NOT NULL
 RETURN p.patient_id, p.first_name, p.last_name, p.branch_code, p.admitted_on
 LIMIT 10
+```
+
+**Check the links** (read-only). Each `MAPS_TO` relationship carries the similarity score:
+
+```cypher
+MATCH (d:Diagnosis)-[r:MAPS_TO]->(c:MultiMillionOntologyConcept)
+RETURN d.code AS code, d.name AS diagnosis, c.name AS concept, r.score AS score
+ORDER BY score DESC
 ```
