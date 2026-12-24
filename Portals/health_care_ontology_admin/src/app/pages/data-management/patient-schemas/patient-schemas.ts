@@ -8,7 +8,7 @@ import { PatientSchemaAccordion } from '../../../shared/patient-schema-accordion
   template: `
     <header class="page-header">
       <div>
-        <p class="eyebrow">Data Management</p>
+        <p class="eyebrow">Multi-Million Patients Schema</p>
         <h1>Patient Schemas</h1>
         <p class="page-header__lead">
           Create the Neo4j schemas for the multi-million patient deployment. Creating a schema is safe to repeat.
