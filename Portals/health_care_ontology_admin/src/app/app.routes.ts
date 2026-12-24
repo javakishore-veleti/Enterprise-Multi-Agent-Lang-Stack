@@ -22,13 +22,25 @@ const DATA_MANAGEMENT_NAV: SidebarItem[] = [
   },
   {
     label: 'Patients Data',
-    hint: 'Generate, stage and load patient batches',
+    hint: 'Patient records and batches',
     children: [
-      { label: 'Patient Data', route: 'patient-data', hint: 'Patients, diagnoses and treatments' },
-      { label: 'Generate Patients Data', route: 'generate-patients-data', hint: 'Criteria from the OWL' },
-      { label: 'Create Patients Graph', route: 'create-patients-graph', hint: 'Batches and criteria' },
-      { label: 'Populate', route: 'populate', hint: 'Ingest staged patient batches into Neo4j' },
-      { label: 'Batches by Date', route: 'batches-by-date', hint: 'Find batch folders by date range' },
+      {
+        label: 'Patients Data',
+        hint: 'Sample and staged patient data',
+        children: [
+          { label: 'Patient Data', route: 'patient-data', hint: 'Patients, diagnoses and treatments' },
+          { label: 'Populate', route: 'populate', hint: 'Load staged patient batches into Neo4j' },
+          { label: 'Batches by Date', route: 'batches-by-date', hint: 'Find batch folders by date range' },
+        ],
+      },
+      {
+        label: 'Multi-Million Patients',
+        hint: 'Generate and load large batches',
+        children: [
+          { label: 'Generate Patients Data', route: 'generate-patients-data', hint: 'Criteria from the OWL' },
+          { label: 'Create Patients Graph', route: 'create-patients-graph', hint: 'Batches and criteria' },
+        ],
+      },
     ],
   },
 ];
