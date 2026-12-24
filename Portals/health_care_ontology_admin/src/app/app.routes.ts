@@ -5,6 +5,7 @@ const DATA_MANAGEMENT_NAV: SidebarItem[] = [
   { label: 'Embeddings Sync', route: 'embeddings-sync', hint: 'Vector index for concepts' },
   { label: 'Neo4j Graph Load', route: 'neo4j-load', hint: 'Ontology individuals and relations' },
   { label: 'Patient Schemas', route: 'patient-schemas', hint: 'Multi-million patient Neo4j schemas' },
+  { label: 'Patients Schema Neo4j queries', route: 'patient-schema-queries', hint: 'Read-only Cypher checks' },
 ];
 
 const HEALTHCARE_ONTOLOGY_NAV: SidebarItem[] = [
@@ -44,6 +45,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/data-management/patient-schemas/patient-schemas').then(
             (m) => m.PatientSchemas,
+          ),
+      },
+      {
+        path: 'patient-schema-queries',
+        title: 'Patients Schema Neo4j queries · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/data-management/patient-schema-queries/patient-schema-queries').then(
+            (m) => m.PatientSchemaQueries,
           ),
       },
       {
