@@ -36,7 +36,7 @@ interface Banner {
   template: `
     <header class="page-header">
       <div>
-        <p class="eyebrow">Data Management</p>
+        <p class="eyebrow">Patients</p>
         <h1>Create Patients Graph</h1>
         <p class="page-header__lead">
           Find the batch folders of generated patients data, select the ones to load, and create the patients graph in Neo4j.

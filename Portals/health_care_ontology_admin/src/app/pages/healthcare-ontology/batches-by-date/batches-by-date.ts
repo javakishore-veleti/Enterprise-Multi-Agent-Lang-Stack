@@ -10,7 +10,7 @@ import { BatchTable } from '../../../shared/batch-table';
   template: `
     <header class="page-header">
       <div>
-        <p class="eyebrow">Data Management</p>
+        <p class="eyebrow">Patients</p>
         <h1>Batches by Date</h1>
         <p class="page-header__lead">
           Find batch folders by the date they were created, and see whether each one is still pending or already ingested.

@@ -18,7 +18,7 @@ interface Banner {
   template: `
     <header class="page-header">
       <div>
-        <p class="eyebrow">Data Management</p>
+        <p class="eyebrow">Patients</p>
         <h1>Neo4j Graph Load</h1>
         <p class="page-header__lead">
           Write the ontology's individuals and their relationships into Neo4j as a native property graph.
