@@ -128,6 +128,7 @@ import {
             <span class="flow__io"><b>Input:</b> the patient ID from the page and the user's question.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> reads the patient's stored values from Neo4j. Embeds the question with the embedding model, then ranks the concept vectors in the index by similarity. That index is created on the Data Management &gt; Patient Schemas page, and the v2 embedding sync fills it with the concepts from the OWL file.</span>
             <span class="flow__io"><b>Output:</b> the patient's stored values and the five closest concept names with scores. Step 2 reads this output.</span>
+            <span class="flow__note"><b>Note:</b> the concept index schema is created on Data Management &gt; Patient Schemas. If the sync has not run, the concept list is empty and the query is written from the patient values alone. If the embedding model fails, the agent continues and records it in the trace.</span>
             <em>Neo4j + embedding model, no chat LLM</em>
           </li>
           <li class="flow__step flow__step--llm">
@@ -135,6 +136,8 @@ import {
             <span class="flow__io"><b>Input:</b> the user's question (the same one step 1 embedded) and the Ground output. On a retry only, also the rule that step 3 rejected the previous query for.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt combines the schema, the rules, the Ground output, and the question. The LLM writes one read-only Cypher query that uses the $patient_id parameter. The LLM does not write the answer here.</span>
             <span class="flow__io"><b>Output:</b> one Cypher query text. It is a MATCH query that filters on $patient_id and returns at most 50 rows. It goes to step 3 Validate.</span>
+            <span class="flow__note"><b>Purpose:</b> turn the question into one database query. The model translates the question into a query. Neo4j supplies the facts, so the model never invents them.</span>
+            <span class="flow__note"><b>Schema location:</b> there is no schema object in Neo4j or in a data file. The schema is a text constant named SCHEMA in the middleware code (services/patient_agent.py), typed by hand and matched to the loader (services/patient_loader.py). It is not read from the OWL file or pySHACL. The planned fix is to read it from Neo4j at run time.</span>
             <em>LLM</em>
           </li>
           <li class="flow__step flow__step--rules">
@@ -142,6 +145,7 @@ import {
             <span class="flow__io"><b>Input:</b> the Cypher query from step 2.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> rules check the query. They reject any write or procedure keyword, any query that does not start with MATCH, OPTIONAL MATCH or WITH, any query that does not filter on $patient_id, any label or relationship that is not in the schema, and any property the label does not have. A rejected query goes back to step 2 with the reason, up to three attempts. A LIMIT of 50 is added when missing.</span>
             <span class="flow__io"><b>Output:</b> the query, approved, or a rejection reason that goes back to step 2.</span>
+            <span class="flow__note"><b>Note:</b> rejects any write or procedure keyword, a missing patient filter, a label or relationship outside the schema, and a property the label does not have. It checks structure and names only, not meaning. A query can pass and still answer the wrong question.</span>
             <em>Rules, no model</em>
           </li>
           <li class="flow__step flow__step--neo4j">
@@ -149,6 +153,7 @@ import {
             <span class="flow__io"><b>Input:</b> the approved Cypher query.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> Neo4j runs the query with the patient ID as its only parameter. The result is capped at 50 rows.</span>
             <span class="flow__io"><b>Output:</b> the returned rows.</span>
+            <span class="flow__note"><b>Note:</b> the patient ID is set from the page URL, never by the model. Only reads run. The result is capped at 50 rows.</span>
             <em>Neo4j</em>
           </li>
           <li class="flow__step flow__step--llm">
@@ -156,6 +161,7 @@ import {
             <span class="flow__io"><b>Input:</b> the user's question and up to 20 of the returned rows.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt asks the LLM for a 1 to 3 sentence answer that uses only those rows. A null value is reported as not recorded.</span>
             <span class="flow__io"><b>Output:</b> the answer text. The page also shows the rows, the query and the steps.</span>
+            <span class="flow__note"><b>Note:</b> the answer uses at most 20 rows. The model is told to say when a value is not recorded. Answer wording can be wrong even when the rows are right.</span>
             <em>LLM</em>
           </li>
         </ol>
@@ -191,6 +197,8 @@ import {
     .flow__step span { color: #334155; }
     .flow__io { display: block; margin-top: 4px; }
     .flow__io b { color: #1e1b4b; }
+    .flow__note { display: block; margin-top: 4px; font-size: 0.8rem; color: #475569; font-style: italic; }
+    .flow__note b { font-style: normal; color: #334155; }
     .flow__step em { font-style: normal; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; justify-self: start; }
     .flow__step--llm { border-color: #7c3aed; } .flow__step--llm em { background: #ede9fe; color: #5b21b6; }
     .flow__step--neo4j { border-color: #0f766e; } .flow__step--neo4j em { background: #ccfbf1; color: #134e4a; }
