@@ -6,7 +6,7 @@
   gap: 28px;
   padding: 0 28px;
   min-height: 68px;
-  background: linear-gradient(90deg, #581c87 0%, #86198f 100%);
+  background: linear-gradient(90deg, #1e3a8a 0%, #1e40af 100%);
   border-bottom: 3px solid var(--c-teal-500);
   box-shadow: 0 4px 18px rgba(30, 27, 75, 0.35);
   position: sticky;
@@ -62,7 +62,7 @@
     &:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
     &.is-active {
       background: #fff;
-      color: #581c87;
+      color: #1e3a8a;
       span { color: var(--c-teal-600); }
     }
     &:focus-visible { outline: 3px solid var(--c-teal-500); outline-offset: 2px; }
