@@ -1,4 +1,18 @@
 import { Routes } from '@angular/router';
+import type { SidebarItem } from './layout/section-layout';
+
+const DATA_MANAGEMENT_NAV: SidebarItem[] = [
+  { label: 'Embeddings Sync', route: 'embeddings-sync', hint: 'Vector index for concepts' },
+  { label: 'Neo4j Graph Load', route: 'neo4j-load', hint: 'Ontology individuals and relations' },
+];
+
+const HEALTHCARE_ONTOLOGY_NAV: SidebarItem[] = [
+  { label: 'Knowledge Base', route: 'knowledge-base', hint: 'Classes, properties and model' },
+  { label: 'Patient Data', route: 'patient-data', hint: 'Patients, diagnoses and treatments' },
+];
+
+const sectionLayout = () =>
+  import('./layout/section-layout').then((m) => m.SectionLayout);
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -9,8 +23,8 @@ export const routes: Routes = [
   },
   {
     path: 'data-management',
-    loadComponent: () =>
-      import('./layout/data-management-layout').then((m) => m.DataManagementLayout),
+    loadComponent: sectionLayout,
+    data: { title: 'Data Management', items: DATA_MANAGEMENT_NAV },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'embeddings-sync' },
       {
@@ -22,16 +36,30 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'ontology',
-        title: 'Healthcare Ontology · Healthcare Ontology Admin',
-        loadComponent: () =>
-          import('./pages/data-management/ontology/ontology').then((m) => m.OntologyPage),
-      },
-      {
         path: 'neo4j-load',
         title: 'Neo4j Graph Load · Healthcare Ontology Admin',
         loadComponent: () =>
           import('./pages/data-management/neo4j-load/neo4j-load').then((m) => m.Neo4jLoad),
+      },
+    ],
+  },
+  {
+    path: 'healthcare-ontology',
+    loadComponent: sectionLayout,
+    data: { title: 'Healthcare Ontology', items: HEALTHCARE_ONTOLOGY_NAV },
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'knowledge-base' },
+      {
+        path: 'knowledge-base',
+        title: 'Knowledge Base · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/knowledge-base/ontology').then((m) => m.OntologyPage),
+      },
+      {
+        path: 'patient-data',
+        title: 'Patient Data · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/patient-data/patient-data').then((m) => m.PatientData),
       },
     ],
   },

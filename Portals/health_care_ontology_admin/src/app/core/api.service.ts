@@ -10,6 +10,9 @@ import {
   SyncLogResponse,
   Neo4jLoadResponse,
   OntologyModel,
+  Patient,
+  PatientDiagnoses,
+  PatientTreatments,
   SyncRunResponse,
 } from './models';
 
@@ -39,6 +42,18 @@ export class ApiService {
   runSync(force: boolean): Observable<SyncRunResponse> {
     const params = new HttpParams().set('force', force);
     return this.http.post<SyncRunResponse>(this.url('/embedding/sync'), null, this.options(params));
+  }
+
+  patients(): Observable<Patient[]> {
+    return this.http.get<Patient[]>(this.url('/patients'), this.options());
+  }
+
+  patientDiagnoses(name: string): Observable<PatientDiagnoses> {
+    return this.http.get<PatientDiagnoses>(this.url(`/patients/${encodeURIComponent(name)}/diagnoses`), this.options());
+  }
+
+  patientTreatments(name: string): Observable<PatientTreatments> {
+    return this.http.get<PatientTreatments>(this.url(`/patients/${encodeURIComponent(name)}/treatments`), this.options());
   }
 
   ontologyModel(): Observable<OntologyModel> {

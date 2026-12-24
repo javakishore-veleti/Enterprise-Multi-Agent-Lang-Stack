@@ -1,21 +1,25 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
-interface SidebarItem {
+export interface SidebarItem {
   label: string;
   route: string;
   hint: string;
 }
 
+/**
+ * A section page with its own left navigation. Title and items come from the
+ * route's `data` (bound to these inputs by withComponentInputBinding).
+ */
 @Component({
-  selector: 'app-data-management-layout',
+  selector: 'app-section-layout',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <div class="dm">
-      <aside class="sidebar" aria-label="Data management navigation">
-        <p class="sidebar__title">Data Management</p>
+    <div class="section">
+      <aside class="sidebar" [attr.aria-label]="title() + ' navigation'">
+        <p class="sidebar__title">{{ title() }}</p>
         <nav class="sidebar__nav">
-          @for (item of items; track item.route) {
+          @for (item of items(); track item.route) {
             <a class="sidebar__link" [routerLink]="item.route" routerLinkActive="is-active">
               <span class="sidebar__label">{{ item.label }}</span>
               <span class="sidebar__hint">{{ item.hint }}</span>
@@ -24,13 +28,13 @@ interface SidebarItem {
         </nav>
       </aside>
 
-      <section class="dm__main">
+      <section class="section__main">
         <router-outlet />
       </section>
     </div>
   `,
   styles: `
-    .dm { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: start; }
+    .section { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: start; }
 
     .sidebar {
       position: sticky;
@@ -77,7 +81,7 @@ interface SidebarItem {
     }
 
     @media (max-width: 860px) {
-      .dm { grid-template-columns: 1fr; }
+      .section { grid-template-columns: 1fr; }
       .sidebar { position: static; }
       .sidebar__nav { display: flex; gap: 8px; flex-wrap: wrap; }
       .sidebar__link { flex-direction: row; align-items: center; gap: 8px; border-left: none; }
@@ -85,10 +89,7 @@ interface SidebarItem {
     }
   `,
 })
-export class DataManagementLayout {
-  readonly items: SidebarItem[] = [
-    { label: 'Embeddings Sync', route: 'embeddings-sync', hint: 'Vector index for concepts' },
-    { label: 'Neo4j Graph Load', route: 'neo4j-load', hint: 'Ontology individuals and relations' },
-    { label: 'Healthcare Ontology', route: 'ontology', hint: 'Classes, properties and instances' },
-  ];
+export class SectionLayout {
+  readonly title = input.required<string>();
+  readonly items = input.required<SidebarItem[]>();
 }

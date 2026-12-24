@@ -82,3 +82,31 @@ export interface OntologyModel {
     individuals: number;
   };
 }
+
+export interface Patient {
+  name: string;
+  first_name: string | null;
+  last_name: string | null;
+  blood_group: string | null;
+}
+
+export interface PatientDiagnosis {
+  diagnosis_name: string;
+  diagnosis_code: string | null;
+  diagnosis_title: string | null;
+}
+
+export interface PatientDiagnoses {
+  patient: string;
+  diagnoses: PatientDiagnosis[];
+}
+
+export interface PatientTreatment {
+  diagnosis: string;
+  treatment: string;
+}
+
+export interface PatientTreatments {
+  patient: string;
+  treatments: PatientTreatment[];
+}

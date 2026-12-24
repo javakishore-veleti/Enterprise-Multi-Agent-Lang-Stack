@@ -77,8 +77,8 @@
   padding: 28px 24px 40px;
 }
 
-// Data Management uses the full width so its sidebar sits at the left edge.
-.content:has(app-data-management-layout) {
+// Sections with a left nav use the full width so the sidebar sits at the left edge.
+.content:has(app-section-layout) {
   max-width: none;
 }
 
