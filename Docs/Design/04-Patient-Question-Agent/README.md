@@ -69,7 +69,7 @@ The schema text the model reads is written by hand in `services/patient_agent.py
 
 These match the `MERGE` statements in `services/patient_loader.py`, which loads the batches. They are not read from Neo4j, not from the OWL file, and not from pySHACL. Nothing checks that the three copies still match the loader. If the loader changes and these don't, valid queries are rejected or new fields are missed.
 
-**Planned fix:** read the labels, properties and relationship types from Neo4j at runtime, or generate the three copies from one definition in code.
+**Planned fix:** ask Neo4j for its labels, properties and relationship types each time the agent runs (for example with `db.labels()`, `db.relationshipTypes()` and `db.schema.nodeTypeProperties()`), instead of keeping the three hand-written copies. Neo4j reports what is stored, so a property that no record has yet will not appear.
 
 ## Safety
 

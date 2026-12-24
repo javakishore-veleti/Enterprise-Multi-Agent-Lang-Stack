@@ -137,7 +137,7 @@ import {
             <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt combines the schema, the rules, the Ground output, and the question. The LLM writes one read-only Cypher query that uses the $patient_id parameter. The LLM does not write the answer here.</span>
             <span class="flow__io"><b>Output:</b> one Cypher query text. It is a MATCH query that filters on $patient_id and returns at most 50 rows. It goes to step 3 Validate.</span>
             <span class="flow__note"><b>Purpose:</b> turn the question into one database query. The model translates the question into a query. Neo4j supplies the facts, so the model never invents them.</span>
-            <span class="flow__note"><b>Schema location:</b> there is no schema object in Neo4j or in a data file. The schema is a text constant named SCHEMA in the middleware code (services/patient_agent.py), typed by hand and matched to the loader (services/patient_loader.py). It is not read from the OWL file or pySHACL. The planned fix is to read it from Neo4j at run time.</span>
+            <span class="flow__note"><b>Schema location:</b> there is no schema object in Neo4j or in a data file. The schema is a text constant named SCHEMA in the middleware code (services/patient_agent.py), typed by hand and matched to the loader (services/patient_loader.py). It is not read from the OWL file or pySHACL. The planned fix is to ask Neo4j for its labels, properties and relationships each time the agent runs, instead of keeping a copy in the code.</span>
             <em>LLM</em>
           </li>
           <li class="flow__step flow__step--rules">
