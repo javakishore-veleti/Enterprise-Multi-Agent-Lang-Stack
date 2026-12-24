@@ -1,21 +1,22 @@
 # Design
 
-Design notes and diagrams for the healthcare ontology platform.
+Design notes and sequence diagrams for the healthcare ontology platform. Each numbered folder covers one concept and has its own README that renders its diagram.
 
 ## Contents
 
-- [seq-number-concept](seq-number-concept/README.md): sequence diagrams for the OWL embeddings sync and the Neo4j graph load.
+- [01 OWL Neo4j embeddings](01-OWL-Neo4J-Embeddings/README.md): sequence diagram for `POST /embedding/sync`.
+- [02 Neo4J graph load](02-Neo4J-Graph-Load/README.md): sequence diagram for `POST /neo4j/load`.
 
 ## Sequence diagrams
 
-### OWL embeddings sync
+### 01 OWL Neo4j embeddings
 
-![OWL embeddings sync sequence](seq-number-concept/owl-embeddings-sequence.svg)
+![OWL embeddings sync sequence](01-OWL-Neo4J-Embeddings/owl-embeddings-sequence.svg)
 
-Editable source: [`seq-number-concept/owl-embeddings-sequence.drawio`](seq-number-concept/owl-embeddings-sequence.drawio)
+Editable source: [`01-OWL-Neo4J-Embeddings/owl-embeddings-sequence.drawio`](01-OWL-Neo4J-Embeddings/owl-embeddings-sequence.drawio)
 
-### Neo4j graph load
+### 02 Neo4J graph load
 
-![Neo4j graph load sequence](seq-number-concept/neo4j-load-sequence.svg)
+![Neo4j graph load sequence](02-Neo4J-Graph-Load/neo4j-load-sequence.svg)
 
-Editable source: [`seq-number-concept/neo4j-load-sequence.drawio`](seq-number-concept/neo4j-load-sequence.drawio)
+Editable source: [`02-Neo4J-Graph-Load/neo4j-load-sequence.drawio`](02-Neo4J-Graph-Load/neo4j-load-sequence.drawio)

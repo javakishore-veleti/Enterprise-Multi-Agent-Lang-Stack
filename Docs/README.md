@@ -4,12 +4,12 @@ Project documentation beyond the main [README](../README.md).
 
 ## Contents
 
-- [Design](Design/README.md): sequence diagrams for the OWL embeddings sync and the Neo4j graph load.
+- [Design](Design/README.md): sequence diagrams, one numbered folder per concept.
+  - [01 OWL Neo4j embeddings](Design/01-OWL-Neo4J-Embeddings/README.md)
+  - [02 Neo4J graph load](Design/02-Neo4J-Graph-Load/README.md)
 
 ## Sequence diagrams
 
-![OWL embeddings sync sequence](Design/seq-number-concept/owl-embeddings-sequence.svg)
+![01 OWL embeddings sync sequence](Design/01-OWL-Neo4J-Embeddings/owl-embeddings-sequence.svg)
 
-![Neo4j graph load sequence](Design/seq-number-concept/neo4j-load-sequence.svg)
-
-The draw.io sources are in [`Design/seq-number-concept/`](Design/seq-number-concept/).
+![02 Neo4j graph load sequence](Design/02-Neo4J-Graph-Load/neo4j-load-sequence.svg)
