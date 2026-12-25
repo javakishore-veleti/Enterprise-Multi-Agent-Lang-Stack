@@ -73,3 +73,14 @@ Code: `Portals/health_care_ontology_admin/src/app/pages/data-management/dashboar
 - Job state (installs and tests) is held in memory and is lost on restart.
 - The test model is removed only when the test pulled it. A model that was already installed is never removed.
 - The settings DB store is covered by tests with a temporary SQLite file. It has not been run as the live store.
+
+## Ollama servers and the start script
+
+Data Management > Systems Administration > Ollama Server shows one accordion per Ollama server. Each accordion shows whether the server is running, its models, its log path, and a Start Ollama button when it is not running.
+
+- `GET /v2/system/ollama/servers` lists the servers with `running`, `models`, `log_path` and `script_path`. A server counts as running when its `/api/tags` answers.
+- `POST /v2/system/ollama/servers/{id}/start` returns 202 at once. It runs `scripts/ollama/start_ollama.sh <log> <pid file>` with `OLLAMA_HOST` set from the server URL and a new session. The script starts `ollama serve` in the background and exits, so the API process does not hold the server. The page polls the list until the server answers.
+- The server list is in `services/ollama_server.py` (`server_defs`). It has one server, `local`, today. Add an entry there for another server; the page then shows another accordion.
+- Logs and pid files go to `<system_runtime_dir>/ollama/<id>.log` and `<id>.pid`.
+- Startup is slow on Apple silicon when the model runs on the CPU. The README note on checking the GPU explains how to confirm it.
+

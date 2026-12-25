@@ -36,8 +36,11 @@ import {
   GenerationJob,
   GenerationRequest,
   OllamaInstallJob,
+  OllamaServerStart,
+  OllamaServersResponse,
   OllamaStatus,
   AnswerFeedbackRequest,
+  ChatModels,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -194,10 +197,15 @@ export class ApiService {
     return this.http.post<{ id: string }>(this.url('/v2/feedback'), body, this.options());
   }
 
-  askPatientAgentV2(patientId: string, question: string, llmGate = false): Observable<PatientAgentAnswer> {
+  /** Chat-capable Ollama models and the server default. */
+  chatModels(): Observable<ChatModels> {
+    return this.http.get<ChatModels>(this.url('/v2/system/ollama/chat-models'), this.options());
+  }
+
+  askPatientAgentV2(patientId: string, question: string, llmGate = false, model?: string): Observable<PatientAgentAnswer> {
     return this.http.post<PatientAgentAnswer>(
       this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/agent-v2-ask`),
-      { question, llm_gate: llmGate },
+      { question, llm_gate: llmGate, ...(model ? { model } : {}) },
       this.options(),
     );
   }
@@ -214,6 +222,20 @@ export class ApiService {
   /** Ollama model status on every configured target (local, nodes or a dedicated server). */
   ollamaStatus(): Observable<OllamaStatus> {
     return this.http.get<OllamaStatus>(this.url('/v2/system/ollama/status'), this.options());
+  }
+
+  /** Ollama servers the middleware knows about, each with its running state and models. */
+  ollamaServers(): Observable<OllamaServersResponse> {
+    return this.http.get<OllamaServersResponse>(this.url('/v2/system/ollama/servers'), this.options());
+  }
+
+  /** Asks the middleware to start one server with its start script. Returns at once; poll ollamaServers(). */
+  startOllamaServer(id: string): Observable<OllamaServerStart> {
+    return this.http.post<OllamaServerStart>(
+      this.url(`/v2/system/ollama/servers/${encodeURIComponent(id)}/start`),
+      null,
+      this.options(),
+    );
   }
 
   /** Starts pulling the configured model in the middleware; returns a job to poll. */

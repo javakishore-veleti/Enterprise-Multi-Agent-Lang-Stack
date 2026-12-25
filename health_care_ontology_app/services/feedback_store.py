@@ -60,17 +60,20 @@ def _version_key(prompt_versions: dict | None) -> str:
 def summary() -> dict[str, Any]:
     items = read_all()
     by_version: dict[str, dict[str, int]] = {}
+    by_model: dict[str, dict[str, int]] = {}
     up = down = 0
     for it in items:
         rating = it.get("rating")
         bucket = by_version.setdefault(_version_key(it.get("prompt_versions")), {"up": 0, "down": 0})
+        model_bucket = by_model.setdefault(str(it.get("model") or "unknown"), {"up": 0, "down": 0})
         if rating in ("up", "down"):
             bucket[rating] += 1
+            model_bucket[rating] += 1
         if rating == "up":
             up += 1
         elif rating == "down":
             down += 1
-    return {"total": len(items), "up": up, "down": down, "by_prompt_version": by_version}
+    return {"total": len(items), "up": up, "down": down, "by_prompt_version": by_version, "by_model": by_model}
 
 
 def export_cases(rating: str | None = None) -> list[dict[str, Any]]:

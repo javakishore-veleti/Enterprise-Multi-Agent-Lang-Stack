@@ -532,14 +532,16 @@ def ask_patient_agent_v2(
     run_query: Callable[[str, dict], list[dict]] | None = None,
     embed: Callable[[str], list[float] | None] | None = None,
     llm_gate: bool = False,
+    model: str | None = None,
 ) -> dict:
     """Run the v2 agent for one patient, timed, with an output check. The answer is never changed by the check."""
     started = time.perf_counter()
     with agent_run_timer("patient_v2"):
         out = _ask_patient_agent_v2_impl(
             patient_id, question, schema=schema, generate_json=generate_json,
-            answer_text=answer_text, run_query=run_query, embed=embed, llm_gate=llm_gate,
+            answer_text=answer_text, run_query=run_query, embed=embed, llm_gate=llm_gate, model=model,
         )
+    out["model"] = out.get("model") or model or common.default_model()
     out["timings"]["total_seconds"] = round(time.perf_counter() - started, 3)
     verdict = output_verdict(out.get("answer", ""), patient_id)
     record_guardrail("output", verdict)
@@ -557,12 +559,14 @@ def _ask_patient_agent_v2_impl(
     run_query: Callable[[str, dict], list[dict]] | None = None,
     embed: Callable[[str], list[float] | None] | None = None,
     llm_gate: bool = False,
+    model: str | None = None,
 ) -> dict:
     """Run the v2 agent for one patient. Returns the answer, the steps, the query and the rows."""
+    model_json, model_text = common.llm_for(model)
     if not llm_gate and not common.looks_like_question(question):
         record_guardrail("input", "block")
         intro, suggestions = rejection_reply(
-            patient_id.strip(), run_query or common._neo4j_runner, generate_json or common._default_json,
+            patient_id.strip(), run_query or common._neo4j_runner, generate_json or model_json,
         )
         versions = prompt_versions()
         answer_id = uuid.uuid4().hex
@@ -588,10 +592,10 @@ def _ask_patient_agent_v2_impl(
         }
     record_guardrail("input", "pass")
     query_fn = run_query or common._neo4j_runner
-    json_fn = generate_json or common._default_json
+    json_fn = generate_json or model_json
     graph = build_patient_agent_v2(
         generate_json=json_fn,
-        answer_text=answer_text or common._default_text,
+        answer_text=answer_text or model_text,
         run_query=query_fn,
         embed=embed or common._default_embed,
         classify=json_fn if llm_gate else None,
@@ -627,6 +631,7 @@ def _ask_patient_agent_v2_impl(
         "rejected": any("error" in (o.get("result") or {}) for o in run_cyphers),
         "input_rejected": bool(final.get("input_rejected")),
         "suggestions": list(final.get("suggestions") or []),
+        "model": model or common.default_model(),
         "timings": {"total_seconds": None, "nodes": dict(final.get("timings") or {})},
         "gate": gate_info,
     }

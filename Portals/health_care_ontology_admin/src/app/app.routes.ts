@@ -5,6 +5,13 @@ import type { SidebarItem } from './layout/section-layout';
 const DATA_MANAGEMENT_NAV: SidebarItem[] = [
   { label: 'Dashboard', route: 'dashboard', hint: 'Ollama model status and install' },
   {
+    label: 'Systems Administration',
+    hint: 'Local services such as Ollama',
+    children: [
+      { label: 'Ollama Server', route: 'ollama-server', hint: 'Check and start each Ollama server' },
+    ],
+  },
+  {
     label: 'DB Administration',
     hint: 'Indexes, schemas and Neo4j queries',
     children: [
@@ -67,6 +74,12 @@ export const routes: Routes = [
         title: 'Dashboard · Healthcare Ontology Admin',
         loadComponent: () =>
           import('./pages/data-management/dashboard/dashboard').then((m) => m.DataManagementDashboard),
+      },
+      {
+        path: 'ollama-server',
+        title: 'Ollama Server · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/data-management/ollama-server/ollama-server').then((m) => m.OllamaServerPage),
       },
       {
         path: 'embeddings-sync',

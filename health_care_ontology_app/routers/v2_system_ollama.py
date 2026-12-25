@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from core.auth import verify_api_key
 from core.config import get_settings
-from services import ollama_install
+from services import ollama_install, ollama_server
 
 router = APIRouter(prefix="/v2/system/ollama", tags=["v2 system"], dependencies=[Depends(verify_api_key)])
 
@@ -37,3 +37,28 @@ def job(job_id: str):
 def self_test():
     """Install check: pull the small test model where missing, prove it answers, remove it if the test pulled it."""
     return ollama_install.start_self_test(get_settings())
+
+
+@router.get("/servers")
+def servers():
+    """Each configured Ollama server: running or not, and its models. One accordion per server on the page."""
+    return {"servers": ollama_server.status(get_settings())}
+
+
+@router.get("/chat-models")
+def chat_models():
+    """Installed Ollama models that can chat (embedding models are left out), and the default."""
+    from services import ollama_models
+    from services.patient_agent_common import default_model
+
+    settings = get_settings()
+    return {"default": default_model(), "models": ollama_models.chat_models(settings["ollama_local_url"])}
+
+
+@router.post("/servers/{server_id}/start", status_code=202)
+def start_server(server_id: str):
+    """Start the server through scripts/ollama/start_ollama.sh. Returns at once; poll /servers."""
+    try:
+        return ollama_server.start(get_settings(), server_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"unknown Ollama server: {server_id}") from exc

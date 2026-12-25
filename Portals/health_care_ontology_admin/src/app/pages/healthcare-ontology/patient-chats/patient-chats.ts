@@ -39,6 +39,7 @@ const PAGE_SIZE = 10;
             <p class="answer__meta">{{ t.ts }}</p>
             <p class="answer__question">{{ t.question }}</p>
             <p class="answer__text">{{ t.answer }}</p>
+            @if (t.model) { <p class="answer__meta">Model: {{ t.model }}</p> }
             @if (formatTimings(t.timings)) { <p class="answer__meta">{{ formatTimings(t.timings) }}</p> }
             @if (t.steps?.length) {
               <details class="answer__query">

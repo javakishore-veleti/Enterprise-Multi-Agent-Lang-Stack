@@ -375,8 +375,15 @@ export interface PatientAgentAnswer {
   answer_id?: string | null;
   prompt_versions?: { plan?: string; cypher?: string; answer?: string; check?: string } | null;
   turn_id?: string | null;
+  model?: string | null;
   timings?: PatientTimings | null;
   history_error?: string;
+}
+
+/** GET /v2/system/ollama/chat-models: chat-capable models only, and the server default. */
+export interface ChatModels {
+  default: string;
+  models: string[];
 }
 
 /** Seconds for the whole run and for each graph node it ran (gate, plan, act, answer, check, ...). */
@@ -397,6 +404,7 @@ export interface PatientChatTurn {
   gate?: { mode: 'llm' | 'rules'; is_question: boolean | null; reason: string; fallback: boolean } | null;
   steps?: { step: number; tool: string; args?: Record<string, unknown>; summary: string }[] | null;
   suggestions?: string[] | null;
+  model?: string | null;
   timings?: PatientTimings | null;
 }
 
@@ -417,4 +425,27 @@ export interface AnswerFeedbackRequest {
   rating: 'up' | 'down';
   comment?: string;
   prompt_versions?: { plan?: string; cypher?: string; answer?: string; check?: string } | null;
+  model?: string;
+}
+
+/** One entry of GET /v2/system/ollama/servers */
+export interface OllamaServer {
+  id: string;
+  name: string;
+  url: string;
+  running: boolean;
+  models: string[];
+  log_path: string;
+  script_path: string;
+}
+
+export interface OllamaServersResponse {
+  servers: OllamaServer[];
+}
+
+/** POST /v2/system/ollama/servers/{id}/start (202) */
+export interface OllamaServerStart {
+  started: boolean;
+  running: boolean;
+  message: string;
 }

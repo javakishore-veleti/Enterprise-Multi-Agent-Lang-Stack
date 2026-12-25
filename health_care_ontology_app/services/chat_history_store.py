@@ -71,6 +71,7 @@ def append_turn(patient_id: str, question: str, reply: dict[str, Any]) -> str:
         "steps": reply.get("steps") or [],
         "suggestions": reply.get("suggestions") or [],
         "timings": reply.get("timings") or {},
+        "model": reply.get("model"),
     }
     with _lock:
         folder.mkdir(parents=True, exist_ok=True)
@@ -105,7 +106,7 @@ def list_turns(patient_id: str, limit: int = 10, offset: int = 0) -> dict[str, A
             turn["ts"] = message["ts"]
         else:
             turn["answer"] = message["text"]
-            for key in ("answer_id", "supported", "input_rejected", "gate", "steps", "suggestions", "timings"):
+            for key in ("answer_id", "supported", "input_rejected", "gate", "steps", "suggestions", "timings", "model"):
                 turn[key] = message.get(key)
     newest_first = [by_turn[t] for t in reversed(order)]
     page = newest_first[offset: offset + limit]

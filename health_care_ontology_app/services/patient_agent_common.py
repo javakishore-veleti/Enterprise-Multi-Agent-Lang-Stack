@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Callable
 
 from enterprise.observability import trace_span
 
@@ -28,26 +29,44 @@ RETURN node.name AS name, score
 ORDER BY score DESC
 """
 
-def _default_json(prompt: str) -> dict:
+def _json_call(model: str, prompt: str) -> dict:
     from langchain_ollama import ChatOllama
 
-    from core.config import get_settings
     from core.metrics_llm import record_usage
 
-    msg = ChatOllama(model=get_settings()["ollama_model"], temperature=0, format="json").invoke(prompt)
+    msg = ChatOllama(model=model, temperature=0, format="json").invoke(prompt)
     record_usage(msg)
     return json.loads(msg.content)
 
 
-def _default_text(prompt: str) -> str:
+def _text_call(model: str, prompt: str) -> str:
     from langchain_ollama import ChatOllama
 
-    from core.config import get_settings
     from core.metrics_llm import record_usage
 
-    msg = ChatOllama(model=get_settings()["ollama_model"], temperature=0).invoke(prompt)
+    msg = ChatOllama(model=model, temperature=0).invoke(prompt)
     record_usage(msg)
     return str(msg.content)
+
+
+def default_model() -> str:
+    from core.config import get_settings
+
+    return get_settings()["ollama_model"]
+
+
+def _default_json(prompt: str) -> dict:
+    return _json_call(default_model(), prompt)
+
+
+def _default_text(prompt: str) -> str:
+    return _text_call(default_model(), prompt)
+
+
+def llm_for(model: str | None) -> tuple[Callable[[str], dict], Callable[[str], str]]:
+    """JSON and text callables bound to one model. None uses the configured default model."""
+    name = model or default_model()
+    return (lambda prompt: _json_call(name, prompt)), (lambda prompt: _text_call(name, prompt))
 
 
 def _default_embed(text: str) -> list[float] | None:

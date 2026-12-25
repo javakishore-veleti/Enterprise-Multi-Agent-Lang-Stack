@@ -119,6 +119,16 @@ Each question and reply is saved as a turn on the local file system, one folder 
 
 On the local model, the plan step is usually the slowest node, because the model is called once per step. Timings are shown so that this can be checked per question.
 
+## Choosing the chat model per question
+
+The patient chat has a "Chat model" dropdown. It lists the installed Ollama models that can chat (`GET /v2/system/ollama/chat-models`). Embedding models are left out, and the default is `OLLAMA_MODEL`.
+
+- `POST agent-v2-ask` takes `model`. An unknown model is rejected with 422. The model runs the plan, gate, answer and check calls. The concept search still uses the embedding model.
+- The model that ran is returned as `model` and stored on each agent message in the chat history.
+- Feedback carries `model`. `GET /v2/feedback/summary` returns `by_model` counts, so answer quality can be compared between models.
+
+To compare models, ask the same questions with each model, rate the answers, and read `by_model`. Run the eval set for each model as well.
+
 ## Observability
 
 Three signals, all optional and off by default for traces.

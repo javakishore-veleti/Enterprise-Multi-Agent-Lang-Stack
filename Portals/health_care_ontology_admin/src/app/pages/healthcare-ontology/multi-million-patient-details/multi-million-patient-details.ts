@@ -5,6 +5,7 @@ import { ApiService } from '../../../core/api.service';
 import { formatTimings } from '../../../core/timings';
 import {
   AnswerFeedbackRequest,
+  ChatModels,
   Neo4jPatientDetail,
   PatientAgentAnswer,
   PatientAnswer,
@@ -41,6 +42,17 @@ import {
           }
         </dl>
       </section>
+
+      <div class="model-picker">
+        <label class="agent__label" for="chat-model">Chat model</label>
+        <select id="chat-model" (change)="selectedModel.set($any($event.target).value)">
+          <option value="" [selected]="selectedModel() === ''">Server default</option>
+          @for (m of chatModelList(); track m) {
+            <option [value]="m" [selected]="m === selectedModel()">{{ m }}</option>
+          }
+        </select>
+        @if (modelsError()) { <p class="answer__meta">Could not load the model list.</p> }
+      </div>
 
       <details class="card card--indigo ask">
         <summary class="card-title">Ask about this patient</summary>
@@ -124,6 +136,7 @@ import {
                 </table>
               </div>
             }
+            @if (g.model) { <p class="answer__meta">Model: {{ g.model }}</p> }
             @if (g.timings) { <p class="answer__meta">{{ formatTimings(g.timings) }}</p> }
             @if (g.cypher) {
               <details class="answer__query">
@@ -185,6 +198,7 @@ import {
             @if (g.steps?.length) {
               <ol class="steps">@for (st of g.steps ?? []; track st.step) { <li>Step {{ st.step }}: {{ st.tool }} ({{ st.summary }})</li> }</ol>
             }
+            @if (g.model) { <p class="answer__meta">Model: {{ g.model }}</p> }
             @if (g.timings) { <p class="answer__meta">{{ formatTimings(g.timings) }}</p> }
             @if (g.trace?.length) {
               <details class="answer__query">
@@ -210,6 +224,7 @@ import {
                 <p class="answer__meta">{{ t.ts }}</p>
                 <p class="answer__question">{{ t.question }}</p>
                 <p class="answer__text">{{ t.answer }}</p>
+                @if (t.model) { <p class="answer__meta">Model: {{ t.model }}</p> }
                 @if (formatTimings(t.timings)) { <p class="answer__meta">{{ formatTimings(t.timings) }}</p> }
               </li>
             }
@@ -331,6 +346,8 @@ import {
     .answer__meta { margin: 0 0 8px; font-size: 0.85rem; color: #475569; }
     .recent-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
     .recent-list__item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
+    .model-picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+    .model-picker select { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
     .feedback { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
     .feedback__label { font-size: 0.85rem; color: #475569; margin-right: 4px; }
     .feedback__comment { display: grid; gap: 6px; margin-top: 8px; max-width: 560px; }
@@ -372,6 +389,9 @@ export class MultiMillionPatientDetails implements OnInit {
   readonly feedbackSaving = signal(false);
   readonly feedbackDone = signal(false);
   readonly feedbackError = signal<string | null>(null);
+  readonly chatModelList = signal<string[]>([]);
+  readonly selectedModel = signal<string>('');
+  readonly modelsError = signal(false);
   readonly askError = signal<string | null>(null);
   readonly answer = signal<PatientAnswer | null>(null);
 
@@ -427,7 +447,7 @@ export class MultiMillionPatientDetails implements OnInit {
     this.llmAsking.set(true);
     this.llmError.set(false);
     this.llmAnswer.set(null);
-    this.svc.askPatientAgentV2(this.patientId(), q, true).subscribe({
+    this.svc.askPatientAgentV2(this.patientId(), q, true, this.selectedModel() || undefined).subscribe({
       next: (a) => {
         this.llmAnswer.set(a);
         this.loadRecent();
@@ -448,7 +468,7 @@ export class MultiMillionPatientDetails implements OnInit {
     this.answer.set(null);
     this.agentAnswer.set(null);
     this.resetFeedback();
-    this.svc.askPatientAgentV2(this.patientId(), q).subscribe({
+    this.svc.askPatientAgentV2(this.patientId(), q, false, this.selectedModel() || undefined).subscribe({
       next: (a) => {
         this.agentAnswer.set(a);
         this.loadRecent();
@@ -503,6 +523,21 @@ export class MultiMillionPatientDetails implements OnInit {
     }
   }
 
+  private loadChatModels(): void {
+    this.svc.chatModels().subscribe({
+      next: (c: ChatModels) => {
+        this.chatModelList.set(c.models);
+        this.selectedModel.set(c.default);
+        this.modelsError.set(false);
+      },
+      error: () => {
+        this.chatModelList.set([]);
+        this.selectedModel.set('');
+        this.modelsError.set(true);
+      },
+    });
+  }
+
   sendFeedback(): void {
     const a = this.agentAnswer();
     const rating = this.feedbackRating();
@@ -517,6 +552,7 @@ export class MultiMillionPatientDetails implements OnInit {
       rating,
       comment: this.feedbackComment().trim() || undefined,
       prompt_versions: a.prompt_versions ?? null,
+      model: a.model ?? undefined,
     };
     this.feedbackSaving.set(true);
     this.feedbackError.set(null);
@@ -542,6 +578,7 @@ export class MultiMillionPatientDetails implements OnInit {
 
   ngOnInit(): void {
     this.loadRecent();
+    this.loadChatModels();
     this.svc.getNeo4jPatient(this.patientId()).subscribe({
       next: (d) => {
         this.detail.set(d);

@@ -42,6 +42,7 @@ def post_feedback(body: dict):
         "rating": rating,
         "comment": comment,
         "prompt_versions": {str(k): str(v)[:32] for k, v in prompt_versions.items()},
+        "model": _text(body, "model", 100) or None,
     }
     return {"id": feedback_store.add_feedback(record)}
 

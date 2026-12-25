@@ -82,11 +82,20 @@ def agent_v2_ask(patient_id: str, body: dict):
         raise HTTPException(status_code=422, detail="question must be 1 to 500 characters")
     record_guardrail("input", "pass")
     llm_gate = bool(body.get("llm_gate", False))
+    model = body.get("model") or None
+    if model is not None:
+        from services import ollama_models
+        from core.config import get_settings
+
+        if model not in ollama_models.chat_models(get_settings()["ollama_local_url"]):
+            raise HTTPException(status_code=422, detail="model is not an installed chat model")
     try:
+        options = {}
         if llm_gate:
-            reply = patient_agent_v2.ask_patient_agent_v2(patient_id, question, llm_gate=True)
-        else:
-            reply = patient_agent_v2.ask_patient_agent_v2(patient_id, question)
+            options["llm_gate"] = True
+        if model is not None:
+            options["model"] = model
+        reply = patient_agent_v2.ask_patient_agent_v2(patient_id, question, **options)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Patient agent v2 failed: {exc}") from exc
     try:
