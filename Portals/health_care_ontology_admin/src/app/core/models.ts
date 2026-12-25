@@ -310,6 +310,43 @@ export interface PatientAnswer {
   cypher: string;
 }
 
+/** One Ollama server the middleware checks (local, a node, or a dedicated server). */
+export interface OllamaTargetStatus {
+  url: string;
+  reachable: boolean;
+  models: string[];
+  chat_model_present: boolean;
+  embedding_model_present: boolean;
+  error?: string | null;
+}
+
+/** GET /v2/system/ollama/status */
+export interface OllamaStatus {
+  deployment: string;
+  note?: string | null;
+  chat_model: string;
+  embedding_model: string;
+  nodes: OllamaTargetStatus[];
+  all_ready: boolean;
+}
+
+/** One target's progress inside an install job. */
+export interface OllamaInstallTarget {
+  url: string;
+  status: string;
+  progress: string[];
+  error?: string | null;
+}
+
+/** POST /v2/system/ollama/install and GET /v2/system/ollama/jobs/{job_id} */
+export interface OllamaInstallJob {
+  job_id: string;
+  model: string;
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  targets: OllamaInstallTarget[];
+  error?: string | null;
+}
+
 export interface PatientAgentAnswer {
   question: string;
   answer: string;

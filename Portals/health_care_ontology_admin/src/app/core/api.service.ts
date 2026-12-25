@@ -33,6 +33,8 @@ import {
   GenerationCriteriaOptions,
   GenerationJob,
   GenerationRequest,
+  OllamaInstallJob,
+  OllamaStatus,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -192,6 +194,23 @@ export class ApiService {
     return this.http.post<PatientAgentAnswer>(
       this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/agent-v2-ask`),
       { question },
+      this.options(),
+    );
+  }
+
+  /** Ollama model status on every configured target (local, nodes or a dedicated server). */
+  ollamaStatus(): Observable<OllamaStatus> {
+    return this.http.get<OllamaStatus>(this.url('/v2/system/ollama/status'), this.options());
+  }
+
+  /** Starts pulling the configured model in the middleware; returns a job to poll. */
+  startOllamaInstall(): Observable<OllamaInstallJob> {
+    return this.http.post<OllamaInstallJob>(this.url('/v2/system/ollama/install'), null, this.options());
+  }
+
+  ollamaInstallJob(jobId: string): Observable<OllamaInstallJob> {
+    return this.http.get<OllamaInstallJob>(
+      this.url(`/v2/system/ollama/jobs/${encodeURIComponent(jobId)}`),
       this.options(),
     );
   }

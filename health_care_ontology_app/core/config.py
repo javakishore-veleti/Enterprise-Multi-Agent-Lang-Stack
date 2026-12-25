@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_EPHEMERAL_DIR = _PROJECT_ROOT / "ephemeral_data" / "system_runtime_data"
 
 
 @lru_cache
@@ -71,6 +72,23 @@ def get_settings():
         ),
         "patients_settings_path": str(Path(data_dir) / "patients_data_settings.json"),
         "owl_multi_million_file": os.getenv("OWL_MULTI_MILLION_FILE_PATH", "healthcare_ontology_multi_million.owl"),
+        # Runtime system settings: store is "json" (default) or "db".
+        "system_settings_store": os.getenv("SYSTEM_SETTINGS_STORE", "json").lower(),
+        "system_settings_json_path": os.getenv(
+            "SYSTEM_SETTINGS_JSON_PATH",
+            str(_EPHEMERAL_DIR / "system_settings.json"),
+        ),
+        "system_settings_db_path": os.getenv(
+            "SYSTEM_SETTINGS_DB_PATH",
+            str(_EPHEMERAL_DIR / "system_settings.db"),
+        ),
+        # Ollama install target: local (default), each_node, or dedicated_server.
+        "ollama_deployment": os.getenv("OLLAMA_DEPLOYMENT", "local").lower(),
+        "ollama_local_url": os.getenv("OLLAMA_LOCAL_URL", "http://127.0.0.1:11434"),
+        "ollama_node_urls": [
+            u.strip() for u in os.getenv("OLLAMA_NODE_URLS", "").split(",") if u.strip()
+        ],
+        "ollama_server_url": os.getenv("OLLAMA_SERVER_URL", ""),
         "api_key": os.getenv("API_KEY", ""),
         "log_level": os.getenv("LOG_LEVEL", "INFO"),
         "api_base_url": os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),

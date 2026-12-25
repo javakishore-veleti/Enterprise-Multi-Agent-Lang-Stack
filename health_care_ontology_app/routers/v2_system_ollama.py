@@ -1,0 +1,33 @@
+"""v2: check and install the Ollama models the app needs. See services/ollama_install.py."""
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from core.auth import verify_api_key
+from core.config import get_settings
+from services import ollama_install
+
+router = APIRouter(prefix="/v2/system/ollama", tags=["v2 system"], dependencies=[Depends(verify_api_key)])
+
+
+class InstallBody(BaseModel):
+    model: str | None = Field(default=None, max_length=200)
+
+
+@router.get("/status")
+def status():
+    return ollama_install.check_status(get_settings())
+
+
+@router.post("/install", status_code=202)
+def install(body: InstallBody | None = None):
+    model = (body.model if body and body.model else get_settings()["ollama_model"])
+    return ollama_install.start_install(model, get_settings())
+
+
+@router.get("/jobs/{job_id}")
+def job(job_id: str):
+    found = ollama_install.get_job(job_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Unknown install job")
+    return found

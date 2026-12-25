@@ -232,3 +232,7 @@ health_care_ontology_app/data/embedding_sync_log.json
 
 # Local ops state (PIDs and logs written by scripts/ops.mjs)
 .ops/
+
+# Runtime system settings (contents ignored; the folder is kept by .gitkeep)
+health_care_ontology_app/ephemeral_data/system_runtime_data/*
+!health_care_ontology_app/ephemeral_data/system_runtime_data/.gitkeep

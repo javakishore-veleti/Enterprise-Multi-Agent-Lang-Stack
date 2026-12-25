@@ -3,6 +3,7 @@ import type { SidebarItem } from './layout/section-layout';
 
 /** Data Management: database administration and the ontology itself. */
 const DATA_MANAGEMENT_NAV: SidebarItem[] = [
+  { label: 'Dashboard', route: 'dashboard', hint: 'Ollama model status and install' },
   {
     label: 'DB Administration',
     hint: 'Indexes, schemas and Neo4j queries',
@@ -59,7 +60,13 @@ export const routes: Routes = [
     loadComponent: sectionLayout,
     data: { title: 'Data Management', items: DATA_MANAGEMENT_NAV },
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'embeddings-sync' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        title: 'Dashboard · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/data-management/dashboard/dashboard').then((m) => m.DataManagementDashboard),
+      },
       {
         path: 'embeddings-sync',
         title: 'Embeddings Sync · Healthcare Ontology Admin',
