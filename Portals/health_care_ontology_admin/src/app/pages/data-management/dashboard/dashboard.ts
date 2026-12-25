@@ -22,6 +22,16 @@ const POLL_MS = 2000;
     <details class="acc" (toggle)="onToggle($event)">
       <summary>Ollama model</summary>
       <div class="acc__body">
+        <div class="why">
+          <strong>Why we need this</strong>
+          <ul>
+            <li>The free-text patient agent and the concept search run on Ollama models. If the chat model is missing, those questions fail at run time.</li>
+            <li>The embedding model turns text into vectors for concept search. Without it, grounding and document linking cannot run.</li>
+            <li>The deployment setting says where the models should live (this machine, each node, or a dedicated server), so the table shows what is actually there.</li>
+            <li>Install pulls the configured model through the middleware (the FastAPI API in <code>health_care_ontology_app</code>, at <code>/v2/system/ollama/install</code>), so no terminal is needed.</li>
+            <li>The install test checks that a target can load a model and answer, which catches a broken or partly downloaded model before a real request does. It removes the test model afterwards if it pulled it.</li>
+          </ul>
+        </div>
         @if (loading()) {
           <p class="muted">Checking Ollama targets…</p>
         }
@@ -49,31 +59,43 @@ const POLL_MS = 2000;
           }
 
           @if (job(); as j) {
-            <div class="install-status" aria-live="polite">
-              <p>
-                {{ j.kind === 'self_test' ? 'Install test' : 'Install' }} status: <strong>{{ j.status }}</strong>
-                @for (t of j.targets; track t.url) { @if (t.progress.length) { · {{ t.progress[t.progress.length - 1] }} } }
-              </p>
-              @if (j.kind === 'self_test' && j.status === 'completed') {
-                <p class="ok">The test model answered on every target. It was removed again if the test pulled it.</p>
-              }
-              @if (j.kind !== 'self_test' && j.status === 'completed') { <p class="ok">Model installed.</p> }
-              @if (j.status === 'failed') { <p class="fail">{{ j.error || 'The install failed.' }}</p> }
-              @for (t of j.targets; track t.url) {
-                @if (t.error) { <p class="fail"><code>{{ t.url }}</code>: {{ t.error }}</p> }
-              }
-            </div>
+            @if (j.kind !== 'self_test') {
+              <div class="install-status" aria-live="polite">
+                <p>Install status: <strong>{{ j.status }}</strong>
+                  @for (t of j.targets; track t.url) { @if (t.progress.length) { · {{ t.progress[t.progress.length - 1] }} } }
+                </p>
+                @if (j.status === 'completed') { <p class="ok">Model installed.</p> }
+                @if (j.status === 'failed') { <p class="fail">{{ j.error || 'The install failed.' }}</p> }
+              </div>
+            }
           }
 
-          <div class="install">
-            <div>
-              <strong>Install test</strong>
-              <p class="muted">Pulls a small test model ({{ s.test_model }}) if a target lacks it, asks it one question, and removes it again if the test pulled it.</p>
+          <section class="test-box" [class.test-box--running]="testRunning()" [class.test-box--done]="testDone()" [class.test-box--failed]="testFailed()">
+            <div class="test-box__head">
+              <div>
+                <strong>Install test</strong>
+                <p class="muted">Pulls a small test model ({{ s.test_model }}) if a target lacks it, asks it one question, and removes it again if the test pulled it.</p>
+              </div>
+              <button class="btn btn--outline" type="button" (click)="selfTest()" [disabled]="testRunning()">
+                Run install test
+              </button>
             </div>
-            <button class="btn btn--outline" type="button" (click)="selfTest()" [disabled]="job()?.status === 'running' || job()?.status === 'queued'">
-              Run install test
-            </button>
-          </div>
+            @if (selfTestJob(); as t) {
+              <div class="test-box__status" aria-live="polite">
+                <p>
+                  Install test status: <strong>{{ t.status }}</strong>
+                  @for (tg of t.targets; track tg.url) { @if (tg.progress.length) { · {{ tg.progress[tg.progress.length - 1] }} } }
+                </p>
+                @if (t.status === 'completed') {
+                  <p class="ok">The test model answered on every target. It was removed again if the test pulled it.</p>
+                }
+                @if (t.status === 'failed') { <p class="fail">{{ t.error || 'The install test failed.' }}</p> }
+                @for (tg of t.targets; track tg.url) {
+                  @if (tg.error) { <p class="fail"><code>{{ tg.url }}</code>: {{ tg.error }}</p> }
+                }
+              </div>
+            }
+          </section>
 
           <table class="targets">
             <thead>
@@ -105,11 +127,20 @@ const POLL_MS = 2000;
     .acc { background: #ffffff; border: 1px solid #d6e3e1; border-radius: 12px; padding: 14px 18px; margin-top: 16px; }
     .acc summary { cursor: pointer; font-weight: 600; color: #0f3b38; }
     .acc__body { margin-top: 12px; display: grid; gap: 12px; }
+    .why { background: #f4f8f7; border-radius: 10px; padding: 10px 14px; font-size: 14px; color: #1f3b38; }
+    .why ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
     .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
     .facts dt { color: #4b6360; }
     .facts dd { margin: 0; }
     .install { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .install p { margin: 0; }
+    .test-box { border: 2px solid #d6e3e1; border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; }
+    .test-box--running { border-color: #dc2626; }
+    .test-box--done { border-color: #16a34a; }
+    .test-box--failed { border-color: #d97706; }
+    .test-box__head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .test-box__head p { margin: 2px 0 0; }
+    .test-box__status p { margin: 0; }
     .targets { width: 100%; border-collapse: collapse; font-size: 14px; }
     .targets th, .targets td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e2ebea; }
     .muted { color: #4b6360; margin: 0; }
@@ -126,6 +157,13 @@ export class DataManagementDashboard {
   readonly error = signal<string | null>(null);
   readonly checkedAt = signal<Date | null>(null);
   readonly job = signal<OllamaInstallJob | null>(null);
+  readonly selfTestJob = signal<OllamaInstallJob | null>(null);
+  readonly testRunning = computed(() => {
+    const st = this.selfTestJob()?.status;
+    return st === 'running' || st === 'queued';
+  });
+  readonly testDone = computed(() => this.selfTestJob()?.status === 'completed');
+  readonly testFailed = computed(() => this.selfTestJob()?.status === 'failed');
 
   /** True when a reachable target lacks the configured model. */
   readonly missingOnReachable = computed(() =>
@@ -187,7 +225,7 @@ export class DataManagementDashboard {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (j) => {
-          this.job.set(j);
+          this.selfTestJob.set(j);
           this.startPolling(j.job_id);
         },
         error: (e) => this.error.set(ApiService.errorMessage(e, this.api.baseUrl)),
@@ -205,7 +243,11 @@ export class DataManagementDashboard {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (j) => {
-          this.job.set(j);
+          if (j.kind === 'self_test') {
+            this.selfTestJob.set(j);
+          } else {
+            this.job.set(j);
+          }
           if (j.status === 'completed' || j.status === 'failed') {
             this.stopPolling();
             this.refresh();
