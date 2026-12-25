@@ -193,10 +193,10 @@ export class ApiService {
     return this.http.post<{ id: string }>(this.url('/v2/feedback'), body, this.options());
   }
 
-  askPatientAgentV2(patientId: string, question: string): Observable<PatientAgentAnswer> {
+  askPatientAgentV2(patientId: string, question: string, llmGate = false): Observable<PatientAgentAnswer> {
     return this.http.post<PatientAgentAnswer>(
       this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/agent-v2-ask`),
-      { question },
+      { question, llm_gate: llmGate },
       this.options(),
     );
   }

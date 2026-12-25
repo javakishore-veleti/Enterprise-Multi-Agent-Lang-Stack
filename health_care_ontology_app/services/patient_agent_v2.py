@@ -70,6 +70,9 @@ class AgentStateV2(TypedDict, total=False):
     supported: bool | None
     check_reason: str
     trace: list[str]
+    gate: dict
+    input_rejected: bool
+    suggestions: list[str]
 
 
 # ---------------------------------------------------------------- schema
@@ -203,6 +206,101 @@ def _check_prompt(state: AgentStateV2) -> str:
     )
 
 
+SUGGESTION_COUNT = 10
+REJECT_INTRO = "That is not a question about this patient. Try one of these, based on this patient's record:"
+
+
+def _record(run_query: Callable[[str, dict], list[dict]], patient_id: str) -> dict:
+    """The patient's stored values and diagnoses (one fixed read). Empty when the read fails."""
+    try:
+        rows = run_query(common.PATIENT_CONTEXT_CYPHER, {"patient_id": patient_id})
+    except Exception:
+        return {}
+    return dict(rows[0]) if rows else {}
+
+
+def _record_facts(record: dict) -> dict:
+    """Only the facts that have values, so questions can name them."""
+    facts = {k: record.get(k) for k in ("treatment", "department", "record_type", "gender", "admitted_on", "branch_code")}
+    facts = {k: v for k, v in facts.items() if v not in (None, "")}
+    diagnoses = [d.get("name") for d in record.get("diagnoses") or [] if isinstance(d, dict) and d.get("name")]
+    if diagnoses:
+        facts["diagnoses"] = diagnoses
+    return facts
+
+
+def fallback_questions(facts: dict) -> list[str]:
+    """Questions built from the record's own values, used when the model gives no usable list."""
+    questions = ["What diagnoses does this patient have?"]
+    if facts.get("diagnoses"):
+        questions.append(f"Is {facts['diagnoses'][0]} recorded for this patient?")
+    if facts.get("treatment"):
+        questions.append(f"Was {facts['treatment']} recorded as the treatment?")
+    if facts.get("department"):
+        questions.append("Which department was this patient treated in?")
+    if facts.get("branch_code"):
+        questions.append("Which branch is this patient at?")
+    if facts.get("admitted_on"):
+        questions.append("When was this patient admitted?")
+    if facts.get("record_type") or facts.get("gender"):
+        questions.append("What is the record type and gender?")
+    questions.append("Summarise this patient in one sentence.")
+    return questions[:SUGGESTION_COUNT]
+
+
+def _suggestion_prompt(facts: dict) -> str:
+    return (
+        f"Write {SUGGESTION_COUNT} short questions a clinician could ask about this patient. "
+        "Use only the facts in the record below. Each question must be answerable from the record "
+        "and should name a value from it. Vary them across diagnoses, treatment, department, branch, "
+        "admission, record type and gender.\n"
+        'Reply with JSON only: {"questions": ["...", "..."]}\n\n'
+        "Record (JSON): " + json.dumps(facts, default=str)[:PROMPT_CHARS] + "\n"
+    )
+
+
+def suggest_questions(facts: dict, generate_json: Callable[[str], dict]) -> list[str]:
+    """Up to ten questions from the record. Falls back to record-based questions if the model fails."""
+    try:
+        out = generate_json(_suggestion_prompt(facts))
+        raw = out.get("questions") if isinstance(out, dict) else None
+    except Exception:
+        raw = None
+    cleaned: list[str] = []
+    for item in raw if isinstance(raw, list) else []:
+        text = str(item).strip()
+        if not text:
+            continue
+        if not text.endswith("?"):
+            text = text.rstrip(".") + "?"
+        if 5 <= len(text) <= 200 and text not in cleaned:
+            cleaned.append(text)
+    if len(cleaned) < 3:
+        return fallback_questions(facts)
+    return cleaned[:SUGGESTION_COUNT]
+
+
+def rejection_reply(
+    patient_id: str,
+    run_query: Callable[[str, dict], list[dict]],
+    generate_json: Callable[[str], dict],
+) -> tuple[str, list[str]]:
+    """The reply for input that is not a question: an intro and questions from this patient's record."""
+    facts = _record_facts(_record(run_query, patient_id))
+    return REJECT_INTRO, suggest_questions(facts, generate_json)
+
+
+def _gate_prompt(question: str) -> str:
+    return (
+        "Decide whether the text below asks for something about one patient's record "
+        "(diagnoses, treatment, department, branch, admission, record type, gender, or a summary). "
+        "Accept any question or request, however it is phrased. "
+        "Reject only text that asks for nothing, such as a greeting, thanks, a single word or a remark.\n"
+        'Reply with JSON only: {"is_question": true or false, "reason": "short reason"}\n\n'
+        "Text: " + question + "\n"
+    )
+
+
 # ------------------------------------------------------------------- tools
 
 def _summary(result: dict) -> str:
@@ -254,6 +352,7 @@ def build_patient_agent_v2(
     answer_text: Callable[[str], str],
     run_query: Callable[[str, dict], list[dict]],
     embed: Callable[[str], list[float] | None],
+    classify: Callable[[str], dict] | None = None,
 ):
     @traced("agent.v2.plan")
     def plan(state: AgentStateV2) -> dict:
@@ -345,16 +444,52 @@ def build_patient_agent_v2(
     def route_after_plan(state: AgentStateV2) -> str:
         return "answer" if state.get("next_tool") == "finish" else "act"
 
+    @traced("agent.v2.gate")
+    def gate(state: AgentStateV2) -> dict:
+        trace = [*state.get("trace", [])]
+        try:
+            with llm_timer("gate"):
+                out = classify(_gate_prompt(state["question"]))
+        except Exception as exc:
+            # Fail open: a broken check must not block a user's question. The planner and answer check still run.
+            trace.append(f"gate:fallback:{type(exc).__name__}")
+            return {"gate": {"mode": "llm", "is_question": None, "reason": "The LLM check did not run.", "fallback": True}, "trace": trace}
+        is_question = bool(out.get("is_question"))
+        trace.append("gate:question" if is_question else "gate:not-a-question")
+        gate_info = {"mode": "llm", "is_question": is_question, "reason": str(out.get("reason", "")), "fallback": False}
+        return {"gate": gate_info, "trace": trace}
+
+    def reject(state: AgentStateV2) -> dict:
+        intro, suggestions = rejection_reply(state["patient_id"], run_query, generate_json)
+        return {
+            "answer": intro,
+            "suggestions": suggestions,
+            "supported": None,
+            "check_reason": "The input is not a question, so no tools were run.",
+            "input_rejected": True,
+            "trace": [*state.get("trace", []), "reject:not-a-question"],
+        }
+
+    def route_after_gate(state: AgentStateV2) -> str:
+        return "reject" if (state.get("gate") or {}).get("is_question") is False else "plan"
+
     graph = StateGraph(AgentStateV2)
     graph.add_node("plan", plan)
     graph.add_node("act", act)
     graph.add_node("answer", answer)
     graph.add_node("check", check)
-    graph.add_edge(START, "plan")
+    graph.add_node("reject", reject)
     graph.add_conditional_edges("plan", route_after_plan, {"act": "act", "answer": "answer"})
     graph.add_edge("act", "plan")
     graph.add_edge("answer", "check")
     graph.add_edge("check", END)
+    if classify is None:
+        graph.add_edge(START, "plan")
+    else:
+        graph.add_node("gate", gate)
+        graph.add_edge(START, "gate")
+        graph.add_conditional_edges("gate", route_after_gate, {"plan": "plan", "reject": "reject"})
+        graph.add_edge("reject", END)
     return graph.compile()
 
 
@@ -384,12 +519,13 @@ def ask_patient_agent_v2(
     answer_text: Callable[[str], str] | None = None,
     run_query: Callable[[str, dict], list[dict]] | None = None,
     embed: Callable[[str], list[float] | None] | None = None,
+    llm_gate: bool = False,
 ) -> dict:
     """Run the v2 agent for one patient, timed, with an output check. The answer is never changed by the check."""
     with agent_run_timer("patient_v2"):
         out = _ask_patient_agent_v2_impl(
             patient_id, question, schema=schema, generate_json=generate_json,
-            answer_text=answer_text, run_query=run_query, embed=embed,
+            answer_text=answer_text, run_query=run_query, embed=embed, llm_gate=llm_gate,
         )
     verdict = output_verdict(out.get("answer", ""), patient_id)
     record_guardrail("output", verdict)
@@ -406,10 +542,14 @@ def _ask_patient_agent_v2_impl(
     answer_text: Callable[[str], str] | None = None,
     run_query: Callable[[str, dict], list[dict]] | None = None,
     embed: Callable[[str], list[float] | None] | None = None,
+    llm_gate: bool = False,
 ) -> dict:
     """Run the v2 agent for one patient. Returns the answer, the steps, the query and the rows."""
-    if not common.looks_like_question(question):
+    if not llm_gate and not common.looks_like_question(question):
         record_guardrail("input", "block")
+        intro, suggestions = rejection_reply(
+            patient_id.strip(), run_query or common._neo4j_runner, generate_json or common._default_json,
+        )
         versions = prompt_versions()
         answer_id = uuid.uuid4().hex
         _tag_span(answer_id, versions)
@@ -417,7 +557,8 @@ def _ask_patient_agent_v2_impl(
             "answer_id": answer_id,
             "prompt_versions": versions,
             "question": question.strip(),
-            "answer": common.NOT_A_QUESTION_MESSAGE,
+            "answer": intro,
+            "suggestions": suggestions,
             "draft_answer": None,
             "supported": None,
             "check_reason": "The input is not a question, so no tools were run.",
@@ -428,20 +569,24 @@ def _ask_patient_agent_v2_impl(
             "trace": ["input:not-a-question"],
             "rejected": False,
             "input_rejected": True,
+            "gate": {"mode": "rules", "is_question": False, "reason": "keyword rules", "fallback": False},
         }
     record_guardrail("input", "pass")
     query_fn = run_query or common._neo4j_runner
+    json_fn = generate_json or common._default_json
     graph = build_patient_agent_v2(
-        generate_json=generate_json or common._default_json,
+        generate_json=json_fn,
         answer_text=answer_text or common._default_text,
         run_query=query_fn,
         embed=embed or common._default_embed,
+        classify=json_fn if llm_gate else None,
     )
     state_schema = schema if schema is not None else load_schema(query_fn)
     final = graph.invoke({
         "question": question.strip(), "patient_id": patient_id.strip(), "schema": state_schema,
         "observations": [], "steps": 0, "trace": [],
     })
+    gate_info = final.get("gate") or {"mode": "rules", "is_question": True, "reason": "keyword rules", "fallback": False}
     observations = final.get("observations", [])
     run_cyphers = [o for o in observations if o.get("tool") == "run_cypher"]
     last_cypher = (run_cyphers[-1].get("result") or {}).get("cypher") if run_cyphers else None
@@ -465,13 +610,16 @@ def _ask_patient_agent_v2_impl(
         ],
         "trace": final.get("trace", []),
         "rejected": any("error" in (o.get("result") or {}) for o in run_cyphers),
-        "input_rejected": False,
+        "input_rejected": bool(final.get("input_rejected")),
+        "suggestions": list(final.get("suggestions") or []),
+        "gate": gate_info,
     }
 
 
 # Prompt versions: a short hash of each prompt builder's source. Changing a prompt changes its version,
 # so feedback can be grouped by the prompt text that produced the answer.
 PROMPT_BUILDERS = {
+    "gate": _gate_prompt,
     "plan": _planner_prompt,
     "cypher": _cypher_prompt,
     "answer": _answer_prompt,

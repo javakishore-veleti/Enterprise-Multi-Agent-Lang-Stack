@@ -13,7 +13,7 @@ The v1 free-text agent is kept as a reference (its route is `agent-ask`). This p
 |---|---|---|
 | `GET` | `/v2/neo4j/patients/{patient_id}` | One patient with stored fields and diagnoses. 404 when unknown. |
 | `POST` | `/v2/neo4j/patients/{patient_id}/ask` | Fixed question. Body: `{"question_id": "summary" \| "diagnoses" \| "treatment"}`. |
-| `POST` | `/v2/neo4j/patients/{patient_id}/agent-v2-ask` | Free-text question, v2 agent. Body: `{"question": "..."}`, 1 to 500 characters. |
+| `POST` | `/v2/neo4j/patients/{patient_id}/agent-v2-ask` | Free-text question, v2 agent. Body: `{"question": "...", "llm_gate": false}`. `question` is 1 to 500 characters. `llm_gate` is optional and defaults to `false`; `true` uses the LLM question check as the first node (see below). |
 
 Code: `health_care_ontology_app/services/patient_agent_v2.py` (agent), `services/patient_agent_common.py` (shared helpers), `services/patient_qa.py` (fixed questions), `routers/v2_neo4j_patients_search.py` (routes), `tests/test_patient_agent_v2.py` (tests).
 
@@ -60,11 +60,13 @@ The response includes `answer`, `draft_answer`, `supported`, `check_reason`, `st
 
 Endpoint: `POST /v2/neo4j/patients/{patient_id}/agent-v2-ask`. Code: `services/patient_agent_v2.py`. The page uses v2. v1 is kept as a reference and is not used by the page.
 
-Architecture of `patient_agent_v2` (LangGraph graph: plan, act, answer, check):
+Architecture of `patient_agent_v2` (LangGraph graph: input gate, plan, act, answer, check):
 
 ```mermaid
 flowchart TD
-    Q["Question and patient ID (from the page URL)"] --> R["1 Read record: patient_facts (Neo4j, always first)"]
+    Q["Question and patient ID (from the page URL)"] --> G0{"0 Input gate: keyword rules, or LLM when llm_gate is true"}
+    G0 -->|not a question| J["Reply: please ask a question, with up to ten record-based questions; no tools run"]
+    G0 -->|question| R["1 Read record: patient_facts (Neo4j, always first)"]
     R --> P{"2 Plan: LLM picks one tool"}
     P -->|diagnosis_lookup| D["Act: Neo4j diagnosis search"]
     P -->|concept_search| C["Act: embed question, query vector index"]
@@ -87,6 +89,8 @@ What changed from v1:
 
 - **Tool choice, one step at a time.** The first step always reads the patient's stored values (`patient_facts`). After that the model picks one tool per step: `diagnosis_lookup` (term), `concept_search`, `run_cypher` (a validated, patient-scoped query, written by the model), or `finish`. A call that repeats an earlier tool and arguments ends the loop. At most four steps.
 - **Schema from Neo4j.** Labels, relationship types and properties come from `db.labels()`, `db.relationshipTypes()` and `db.schema.nodeTypeProperties()`, cached for five minutes. The hand-written copy is no longer used by v2. Neo4j reports only what is stored.
+- **Input gate (step 0).** Two modes, chosen per request. The default is keyword rules (`looks_like_question`): a question mark, a question word, or a request word, with at least two words. With `llm_gate: true`, the first graph node asks the chat model whether the text asks for something about the patient, and it accepts any phrasing that does. If that model call fails, the question goes through (fail open); the planner rules and the answer check still apply. On rejection the reply asks for a question and lists up to ten questions built from this patient's record. The model writes them from the record's values; if its output is missing or unusable, the list is built from the same values without the model. The response carries `gate` (`mode`, `is_question`, `reason`, `fallback`), `input_rejected` and `suggestions`.
+- **Planner search terms.** A `diagnosis_lookup` term must appear in the question. A term taken from the record ends the loop.
 - **Answer check.** After the answer is written, a second model call checks it against the observations. An answer the check cannot support is replaced with "I could not confirm this answer from the patient's records", and the draft is kept in the response.
 - **Refusals never count as a pass** in the question set.
 
@@ -108,14 +112,14 @@ Three signals, all optional and off by default for traces.
 - LangChain calls (the Ollama chat model) are traced automatically through OpenInference.
 - Spans, by name:
   - `agent.node.<name>`: each multi-agent LangGraph node (planner, ontology, query, validation, human_gate, execution, response).
-  - `agent.v2.plan`, `agent.v2.act` (attributes `agent.tool`, `agent.step`, `agent.rows`), `agent.v2.answer`, `agent.v2.check` (attribute `agent.supported`).
+  - `agent.v2.gate` (LLM gate only), `agent.v2.plan`, `agent.v2.act` (attributes `agent.tool`, `agent.step`, `agent.rows`), `agent.v2.answer`, `agent.v2.check` (attribute `agent.supported`).
   - `neo4j.query` (attributes `db.system`, `db.label`: the first node label in the query, never its values).
 - Spans never carry the question text, the patient ID or record values.
 
 **Metrics (Prometheus)**
 - `GET /metrics/prometheus` serves the text format. `GET /metrics` keeps its JSON shape.
 - `healthcare_agent_steps_total{tool}`: v2 steps by tool.
-- `healthcare_llm_call_seconds{component}`: LLM call duration. Components: `plan`, `run_cypher`, `answer`, `check`, `planner`, `response`.
+- `healthcare_llm_call_seconds{component}`: LLM call duration. Components: `gate`, `plan`, `run_cypher`, `answer`, `check`, `planner`, `response`.
 - `healthcare_agent_checks_total{outcome}`: `supported`, `not_supported`, `unchecked`.
 - `OTEL_METRICS_ENABLED=false` stops recording.
 

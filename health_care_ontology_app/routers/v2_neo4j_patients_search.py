@@ -81,7 +81,10 @@ def agent_v2_ask(patient_id: str, body: dict):
         record_guardrail("input", "block")
         raise HTTPException(status_code=422, detail="question must be 1 to 500 characters")
     record_guardrail("input", "pass")
+    llm_gate = bool(body.get("llm_gate", False))
     try:
+        if llm_gate:
+            return patient_agent_v2.ask_patient_agent_v2(patient_id, question, llm_gate=True)
         return patient_agent_v2.ask_patient_agent_v2(patient_id, question)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Patient agent v2 failed: {exc}") from exc

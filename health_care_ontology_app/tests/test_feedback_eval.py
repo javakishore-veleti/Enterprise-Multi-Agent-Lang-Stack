@@ -38,9 +38,9 @@ def _feedback(rating="up", **extra):
     return body
 
 
-def test_prompt_versions_are_four_short_hashes():
+def test_prompt_versions_are_short_hashes_per_prompt():
     versions = patient_agent_v2.prompt_versions()
-    assert set(versions) == {"plan", "cypher", "answer", "check"}
+    assert set(versions) == {"gate", "plan", "cypher", "answer", "check"}
     for value in versions.values():
         assert re.fullmatch(r"[0-9a-f]{10}", value)
     assert versions == patient_agent_v2.PROMPT_VERSIONS

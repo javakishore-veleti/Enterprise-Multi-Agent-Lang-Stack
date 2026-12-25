@@ -94,6 +94,14 @@ import {
           <div class="answer answer--agent" aria-live="polite">
             <p class="answer__question">{{ g.question }}</p>
             <p class="answer__text">{{ g.answer }}</p>
+            @if (g.suggestions?.length) {
+              <p class="answer__meta">Questions based on this patient's record:</p>
+              <div class="agent__examples">
+                @for (s of g.suggestions ?? []; track s) {
+                  <button class="chip" type="button" [disabled]="asking()" (click)="useExample(s)">{{ s }}</button>
+                }
+              </div>
+            }
             <p class="answer__meta">
               @if (g.input_rejected) { Not a question, so no steps ran. } @else if (g.rejected) { The agent could not write a safe query. } @else { Agent steps: {{ g.attempts }} }
               @if (g.supported === true) { · Checked against the records }
@@ -141,9 +149,52 @@ import {
         }
       </details>
 
+      <details class="card card--indigo llm-chat">
+        <summary class="card-title">Chat with LLM question check</summary>
+        <p class="card-subtitle">Same agent and graph as above. The first node asks the model whether the text is a question about this patient, instead of keyword rules.</p>
+        <form class="agent" (submit)="askLlm($event)">
+          <label class="agent__label" for="llm-q">Ask your own question</label>
+          <div class="agent__row">
+            <input id="llm-q" type="text" maxlength="500" placeholder="Type any question about this patient"
+                   [value]="llmQuestion()" (input)="llmQuestion.set($any($event.target).value)" />
+            <button class="btn btn--primary" type="submit" [disabled]="llmAsking() || !llmQuestion().trim()">Ask the agent</button>
+          </div>
+        </form>
+        @if (llmAsking()) { <p class="muted">Asking the agent...</p> }
+        @if (llmError()) { <p class="muted" role="alert">Could not ask the agent. Please try again.</p> }
+        @if (llmAnswer(); as g) {
+          <div class="answer answer--agent" aria-live="polite">
+            <p class="answer__question">{{ g.question }}</p>
+            <p class="answer__text">{{ g.answer }}</p>
+            @if (g.suggestions?.length) {
+              <p class="answer__meta">Questions based on this patient's record:</p>
+              <div class="agent__examples">
+                @for (s of g.suggestions ?? []; track s) {
+                  <button class="chip" type="button" [disabled]="llmAsking()" (click)="askLlmSuggestion(s)">{{ s }}</button>
+                }
+              </div>
+            }
+            <p class="answer__meta">
+              @if (g.gate?.is_question === false) { The LLM check said this is not a question, so no steps ran. }
+              @else if (g.gate?.fallback) { The LLM check did not run, so the question went through. }
+              @else if (g.gate) { The LLM check accepted this as a question. }
+            </p>
+            @if (g.steps?.length) {
+              <ol class="steps">@for (st of g.steps ?? []; track st.step) { <li>Step {{ st.step }}: {{ st.tool }} ({{ st.summary }})</li> }</ol>
+            }
+            @if (g.trace?.length) {
+              <details class="answer__query">
+                <summary>Show the trace</summary>
+                <ol class="steps">@for (t of g.trace; track $index) { <li>{{ t }}</li> }</ol>
+              </details>
+            }
+          </div>
+        }
+      </details>
+
       <details class="card card--blue how">
         <summary class="card-title">How the agent works</summary>
-        <p class="card-subtitle">Free-text questions use the v2 agent. First, the input must be a question or a request about the patient; anything else gets a request for a question and no step runs. Then the patient's record is read once, the model picks one tool per step, the schema is read from Neo4j, and the answer is checked against the records before it is shown. The five steps below describe that loop. The chat model is used in steps 2, 3 (only when it writes a query), 4 and 5. The embedding model is used only by the concept search tool.</p>
+        <p class="card-subtitle">Free-text questions use the v2 agent. First, the input must be a question or a request about the patient; anything else gets a request for a question and no step runs. Then the patient's record is read once, the model picks one tool per step, the schema is read from Neo4j, and the answer is checked against the records before it is shown. The five steps below describe that loop. The chat model is used in steps 2, 3 (only when it writes a query), 4 and 5. The embedding model is used only by the concept search tool. The second accordion, Chat with LLM question check, runs the same graph with the model as the first node, so it accepts any phrasing that asks about the patient.</p>
         <ol class="flow" aria-label="Agent steps">
           <li class="flow__step flow__step--neo4j">
             <strong>1 Read the record</strong>
@@ -249,6 +300,8 @@ import {
     .chip:disabled { opacity: 0.5; cursor: default; }
     .agent__row input { flex: 1; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; }
     .answer--agent { margin-top: 12px; }
+    .llm-chat .answer { margin-top: 10px; }
+    .llm-chat .steps { margin-top: 6px; }
     .answer__meta { margin: 0 0 8px; font-size: 0.85rem; color: #475569; }
     .feedback { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
     .feedback__label { font-size: 0.85rem; color: #475569; margin-right: 4px; }
@@ -278,6 +331,10 @@ export class MultiMillionPatientDetails implements OnInit {
   readonly asking = signal(false);
   readonly freeQuestion = signal('');
   readonly agentAnswer = signal<PatientAgentAnswer | null>(null);
+  readonly llmQuestion = signal('');
+  readonly llmAsking = signal(false);
+  readonly llmAnswer = signal<PatientAgentAnswer | null>(null);
+  readonly llmError = signal(false);
   readonly feedbackRating = signal<'up' | 'down' | null>(null);
   readonly feedbackComment = signal('');
   readonly feedbackSaving = signal(false);
@@ -321,6 +378,33 @@ export class MultiMillionPatientDetails implements OnInit {
   askFree(event: Event): void {
     event.preventDefault();
     this.runAgent(this.freeQuestion().trim());
+  }
+
+  askLlm(event: Event): void {
+    event.preventDefault();
+    this.runLlm(this.llmQuestion().trim());
+  }
+
+  askLlmSuggestion(text: string): void {
+    this.llmQuestion.set(text);
+    this.runLlm(text);
+  }
+
+  private runLlm(q: string): void {
+    if (!q) return;
+    this.llmAsking.set(true);
+    this.llmError.set(false);
+    this.llmAnswer.set(null);
+    this.svc.askPatientAgentV2(this.patientId(), q, true).subscribe({
+      next: (a) => {
+        this.llmAnswer.set(a);
+        this.llmAsking.set(false);
+      },
+      error: () => {
+        this.llmError.set(true);
+        this.llmAsking.set(false);
+      },
+    });
   }
 
   private runAgent(q: string): void {

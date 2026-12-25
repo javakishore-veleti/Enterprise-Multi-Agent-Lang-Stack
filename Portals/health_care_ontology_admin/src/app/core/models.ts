@@ -367,6 +367,8 @@ export interface PatientAgentAnswer {
   trace: string[];
   rejected: boolean;
   input_rejected?: boolean;
+  suggestions?: string[];
+  gate?: { mode: 'llm' | 'rules'; is_question: boolean | null; reason: string; fallback: boolean } | null;
   supported?: boolean | null;
   draft_answer?: string | null;
   steps?: { step: number; tool: string; args: Record<string, unknown>; summary: string }[];
