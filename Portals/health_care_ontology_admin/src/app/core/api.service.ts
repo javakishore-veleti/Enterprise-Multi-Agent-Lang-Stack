@@ -15,6 +15,7 @@ import {
   Neo4jPatientCriteria,
   Neo4jPatientDetail,
   PatientAgentAnswer,
+  PatientChatPage,
   PatientNeo4jSchema,
   PatientAnswer,
   PatientQuestionId,
@@ -198,6 +199,15 @@ export class ApiService {
       this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/agent-v2-ask`),
       { question, llm_gate: llmGate },
       this.options(),
+    );
+  }
+
+  /** Saved questions and replies for one patient, newest first. */
+  patientChats(patientId: string, limit = 10, offset = 0): Observable<PatientChatPage> {
+    const params = new HttpParams().set('limit', limit).set('offset', offset);
+    return this.http.get<PatientChatPage>(
+      this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/chats`),
+      this.options(params),
     );
   }
 

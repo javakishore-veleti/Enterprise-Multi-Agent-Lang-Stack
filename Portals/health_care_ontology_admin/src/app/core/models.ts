@@ -374,6 +374,38 @@ export interface PatientAgentAnswer {
   steps?: { step: number; tool: string; args: Record<string, unknown>; summary: string }[];
   answer_id?: string | null;
   prompt_versions?: { plan?: string; cypher?: string; answer?: string; check?: string } | null;
+  turn_id?: string | null;
+  timings?: PatientTimings | null;
+  history_error?: string;
+}
+
+/** Seconds for the whole run and for each graph node it ran (gate, plan, act, answer, check, ...). */
+export interface PatientTimings {
+  total_seconds: number | null;
+  nodes: Record<string, number>;
+}
+
+/** One saved question and reply, as returned by GET /v2/neo4j/patients/{id}/chats. */
+export interface PatientChatTurn {
+  turn_id: string;
+  ts: string;
+  question: string;
+  answer: string;
+  answer_id?: string | null;
+  supported?: boolean | null;
+  input_rejected?: boolean;
+  gate?: { mode: 'llm' | 'rules'; is_question: boolean | null; reason: string; fallback: boolean } | null;
+  steps?: { step: number; tool: string; args?: Record<string, unknown>; summary: string }[] | null;
+  suggestions?: string[] | null;
+  timings?: PatientTimings | null;
+}
+
+export interface PatientChatPage {
+  patient_id: string;
+  total_turns: number;
+  limit: number;
+  offset: number;
+  turns: PatientChatTurn[];
 }
 
 /** POST /v2/feedback body: the answer the user rated and what produced it. */

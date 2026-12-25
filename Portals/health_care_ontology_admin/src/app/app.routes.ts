@@ -137,6 +137,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'multi-million-search/:patientId/chats',
+        title: 'Chat history · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/healthcare-ontology/patient-chats/patient-chats').then((m) => m.PatientChats),
+      },
+      {
         path: 'multi-million-search/:patientId',
         title: 'Patient details · Healthcare Ontology Admin',
         loadComponent: () =>

@@ -8,6 +8,7 @@ load_dotenv()
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _EPHEMERAL_DIR = _PROJECT_ROOT / "ephemeral_data" / "system_runtime_data"
+_CHAT_HISTORY_DIR = Path.home() / "runtime_data" / "Enterprise_AI_HealthCare_Ontology_App" / "Datasets" / "Agents_History" / "Patients_Chats"
 
 
 @lru_cache
@@ -81,6 +82,7 @@ def get_settings():
         # One JSON file per populate job lives here (inside the gitignored runtime folder).
         "populate_jobs_dir": os.getenv("POPULATE_JOBS_DIR", str(_EPHEMERAL_DIR / "jobs")),
         "system_runtime_dir": os.getenv("SYSTEM_RUNTIME_DIR", str(_EPHEMERAL_DIR)),
+        "chat_history_dir": os.getenv("CHAT_HISTORY_DIR", str(_CHAT_HISTORY_DIR)),
         "system_settings_db_path": os.getenv(
             "SYSTEM_SETTINGS_DB_PATH",
             str(_EPHEMERAL_DIR / "system_settings.db"),

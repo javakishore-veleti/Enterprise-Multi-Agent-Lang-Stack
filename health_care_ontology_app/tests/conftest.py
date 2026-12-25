@@ -54,3 +54,11 @@ def validator() -> ShaclValidator:
 def client():
     shacl_routes._last_report = None
     return TestClient(api.app)
+
+
+@pytest.fixture(autouse=True)
+def _chat_history_in_temp_dir(tmp_path, monkeypatch):
+    """Every test writes chat history to a temp folder, never to the user's real history folder."""
+    from services import chat_history_store
+
+    monkeypatch.setattr(chat_history_store, "root_dir", lambda: tmp_path / "chat_history")

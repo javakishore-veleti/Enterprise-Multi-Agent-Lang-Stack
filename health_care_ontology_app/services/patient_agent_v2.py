@@ -73,6 +73,7 @@ class AgentStateV2(TypedDict, total=False):
     gate: dict
     input_rejected: bool
     suggestions: list[str]
+    timings: dict
 
 
 # ---------------------------------------------------------------- schema
@@ -346,6 +347,17 @@ def run_tool(tool: str, args: dict, ctx: dict) -> dict:
 
 # ------------------------------------------------------------------- graph
 
+def _timed(name: str, fn: Callable[[AgentStateV2], dict]) -> Callable[[AgentStateV2], dict]:
+    """Adds this node's seconds to state['timings'] (repeated nodes add up)."""
+    def wrapper(state: AgentStateV2) -> dict:
+        start = time.perf_counter()
+        out = fn(state)
+        nodes = dict(state.get("timings") or {})
+        nodes[name] = round(nodes.get(name, 0.0) + (time.perf_counter() - start), 3)
+        return {**out, "timings": nodes}
+    return wrapper
+
+
 def build_patient_agent_v2(
     *,
     generate_json: Callable[[str], dict],
@@ -474,11 +486,11 @@ def build_patient_agent_v2(
         return "reject" if (state.get("gate") or {}).get("is_question") is False else "plan"
 
     graph = StateGraph(AgentStateV2)
-    graph.add_node("plan", plan)
-    graph.add_node("act", act)
-    graph.add_node("answer", answer)
-    graph.add_node("check", check)
-    graph.add_node("reject", reject)
+    graph.add_node("plan", _timed("plan", plan))
+    graph.add_node("act", _timed("act", act))
+    graph.add_node("answer", _timed("answer", answer))
+    graph.add_node("check", _timed("check", check))
+    graph.add_node("reject", _timed("reject", reject))
     graph.add_conditional_edges("plan", route_after_plan, {"act": "act", "answer": "answer"})
     graph.add_edge("act", "plan")
     graph.add_edge("answer", "check")
@@ -486,7 +498,7 @@ def build_patient_agent_v2(
     if classify is None:
         graph.add_edge(START, "plan")
     else:
-        graph.add_node("gate", gate)
+        graph.add_node("gate", _timed("gate", gate))
         graph.add_edge(START, "gate")
         graph.add_conditional_edges("gate", route_after_gate, {"plan": "plan", "reject": "reject"})
         graph.add_edge("reject", END)
@@ -522,11 +534,13 @@ def ask_patient_agent_v2(
     llm_gate: bool = False,
 ) -> dict:
     """Run the v2 agent for one patient, timed, with an output check. The answer is never changed by the check."""
+    started = time.perf_counter()
     with agent_run_timer("patient_v2"):
         out = _ask_patient_agent_v2_impl(
             patient_id, question, schema=schema, generate_json=generate_json,
             answer_text=answer_text, run_query=run_query, embed=embed, llm_gate=llm_gate,
         )
+    out["timings"]["total_seconds"] = round(time.perf_counter() - started, 3)
     verdict = output_verdict(out.get("answer", ""), patient_id)
     record_guardrail("output", verdict)
     out["guardrail"] = {"output": verdict}
@@ -559,6 +573,7 @@ def _ask_patient_agent_v2_impl(
             "question": question.strip(),
             "answer": intro,
             "suggestions": suggestions,
+            "timings": {"total_seconds": None, "nodes": {}},
             "draft_answer": None,
             "supported": None,
             "check_reason": "The input is not a question, so no tools were run.",
@@ -584,7 +599,7 @@ def _ask_patient_agent_v2_impl(
     state_schema = schema if schema is not None else load_schema(query_fn)
     final = graph.invoke({
         "question": question.strip(), "patient_id": patient_id.strip(), "schema": state_schema,
-        "observations": [], "steps": 0, "trace": [],
+        "observations": [], "steps": 0, "trace": [], "timings": {},
     })
     gate_info = final.get("gate") or {"mode": "rules", "is_question": True, "reason": "keyword rules", "fallback": False}
     observations = final.get("observations", [])
@@ -612,6 +627,7 @@ def _ask_patient_agent_v2_impl(
         "rejected": any("error" in (o.get("result") or {}) for o in run_cyphers),
         "input_rejected": bool(final.get("input_rejected")),
         "suggestions": list(final.get("suggestions") or []),
+        "timings": {"total_seconds": None, "nodes": dict(final.get("timings") or {})},
         "gate": gate_info,
     }
 

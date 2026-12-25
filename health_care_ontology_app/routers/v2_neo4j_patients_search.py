@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.auth import verify_api_key
-from services import patient_search
+from services import chat_history_store, patient_search
 
 router = APIRouter(prefix="/v2", tags=["v2 patients"], dependencies=[Depends(verify_api_key)])
 
@@ -84,7 +84,23 @@ def agent_v2_ask(patient_id: str, body: dict):
     llm_gate = bool(body.get("llm_gate", False))
     try:
         if llm_gate:
-            return patient_agent_v2.ask_patient_agent_v2(patient_id, question, llm_gate=True)
-        return patient_agent_v2.ask_patient_agent_v2(patient_id, question)
+            reply = patient_agent_v2.ask_patient_agent_v2(patient_id, question, llm_gate=True)
+        else:
+            reply = patient_agent_v2.ask_patient_agent_v2(patient_id, question)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Patient agent v2 failed: {exc}") from exc
+    try:
+        reply["turn_id"] = chat_history_store.append_turn(patient_id, question, reply)
+    except (OSError, ValueError) as exc:
+        reply["turn_id"] = None
+        reply["history_error"] = str(exc)
+    return reply
+
+
+@router.get("/neo4j/patients/{patient_id}/chats")
+def patient_chats(patient_id: str, limit: int = Query(10, ge=1, le=100), offset: int = Query(0, ge=0)):
+    """Saved questions and replies for one patient, newest first, paged."""
+    try:
+        return chat_history_store.list_turns(patient_id, limit=limit, offset=offset)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

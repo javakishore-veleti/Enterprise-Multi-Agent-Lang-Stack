@@ -1,12 +1,14 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { ApiService } from '../../../core/api.service';
+import { formatTimings } from '../../../core/timings';
 import {
   AnswerFeedbackRequest,
   Neo4jPatientDetail,
   PatientAgentAnswer,
   PatientAnswer,
+  PatientChatTurn,
   PatientQuestionId,
 } from '../../../core/models';
 
@@ -122,6 +124,7 @@ import {
                 </table>
               </div>
             }
+            @if (g.timings) { <p class="answer__meta">{{ formatTimings(g.timings) }}</p> }
             @if (g.cypher) {
               <details class="answer__query">
                 <summary>Show the query and steps</summary>
@@ -182,6 +185,7 @@ import {
             @if (g.steps?.length) {
               <ol class="steps">@for (st of g.steps ?? []; track st.step) { <li>Step {{ st.step }}: {{ st.tool }} ({{ st.summary }})</li> }</ol>
             }
+            @if (g.timings) { <p class="answer__meta">{{ formatTimings(g.timings) }}</p> }
             @if (g.trace?.length) {
               <details class="answer__query">
                 <summary>Show the trace</summary>
@@ -190,6 +194,28 @@ import {
             }
           </div>
         }
+      </details>
+
+      <details class="card card--blue recent-chats" open>
+        <summary class="card-title">Recent chats</summary>
+        <p class="card-subtitle">The newest 10 questions for this patient, saved on this machine. Each reply shows how long the run took and the time for each step.</p>
+        @if (recentError()) {
+          <p class="muted">Could not load chat history.</p>
+        } @else if (recentTurns().length === 0) {
+          <p class="muted">No chats yet.</p>
+        } @else {
+          <ol class="recent-list">
+            @for (t of recentTurns(); track t.turn_id) {
+              <li class="recent-list__item">
+                <p class="answer__meta">{{ t.ts }}</p>
+                <p class="answer__question">{{ t.question }}</p>
+                <p class="answer__text">{{ t.answer }}</p>
+                @if (formatTimings(t.timings)) { <p class="answer__meta">{{ formatTimings(t.timings) }}</p> }
+              </li>
+            }
+          </ol>
+        }
+        <button class="btn btn--outline" type="button" (click)="openAllChats()">More chats</button>
       </details>
 
       <details class="card card--blue how">
@@ -303,6 +329,8 @@ import {
     .llm-chat .answer { margin-top: 10px; }
     .llm-chat .steps { margin-top: 6px; }
     .answer__meta { margin: 0 0 8px; font-size: 0.85rem; color: #475569; }
+    .recent-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
+    .recent-list__item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
     .feedback { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
     .feedback__label { font-size: 0.85rem; color: #475569; margin-right: 4px; }
     .feedback__comment { display: grid; gap: 6px; margin-top: 8px; max-width: 560px; }
@@ -319,6 +347,10 @@ import {
 })
 export class MultiMillionPatientDetails implements OnInit {
   private readonly svc = inject(ApiService);
+  private readonly router = inject(Router);
+  readonly formatTimings = formatTimings;
+  readonly recentTurns = signal<PatientChatTurn[]>([]);
+  readonly recentError = signal(false);
 
   /** Bound from the :patientId route parameter. */
   readonly patientId = input.required<string>();
@@ -398,6 +430,7 @@ export class MultiMillionPatientDetails implements OnInit {
     this.svc.askPatientAgentV2(this.patientId(), q, true).subscribe({
       next: (a) => {
         this.llmAnswer.set(a);
+        this.loadRecent();
         this.llmAsking.set(false);
       },
       error: () => {
@@ -418,6 +451,7 @@ export class MultiMillionPatientDetails implements OnInit {
     this.svc.askPatientAgentV2(this.patientId(), q).subscribe({
       next: (a) => {
         this.agentAnswer.set(a);
+        this.loadRecent();
         this.asking.set(false);
       },
       error: (e: unknown) => {
@@ -425,6 +459,20 @@ export class MultiMillionPatientDetails implements OnInit {
         this.asking.set(false);
       },
     });
+  }
+
+  loadRecent(): void {
+    this.svc.patientChats(this.patientId(), 10, 0).subscribe({
+      next: (page) => {
+        this.recentTurns.set(page.turns);
+        this.recentError.set(false);
+      },
+      error: () => this.recentError.set(true),
+    });
+  }
+
+  openAllChats(): void {
+    this.router.navigate(['/patients/multi-million-search', this.patientId(), 'chats']);
   }
 
   columnsOf(rows: Record<string, unknown>[]): string[] {
@@ -493,6 +541,7 @@ export class MultiMillionPatientDetails implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadRecent();
     this.svc.getNeo4jPatient(this.patientId()).subscribe({
       next: (d) => {
         this.detail.set(d);

@@ -103,6 +103,22 @@ OLLAMA_MODEL=qwen2.5:latest ../.venv/bin/python scripts/eval_patient_agent.py
 
 Result with `llama3.2:latest` on the loaded patient: 6 of 7 cases pass. The one miss is "Does this patient have hypertension?". The check refused the answer because the model could not phrase "no record of hypertension" in a way the check accepted. A stronger model is expected to do better; this has not been tested with `qwen2.5:latest`, which is not installed on the development machine.
 
+## Chat history and timings
+
+Each question and reply is saved as a turn on the local file system, one folder per patient:
+
+```
+~/runtime_data/Enterprise_AI_HealthCare_Ontology_App/Datasets/Agents_History/Patients_Chats/<patient_id>/chat_000001.jsonl
+```
+
+- Set `CHAT_HISTORY_DIR` to use another folder. Patient IDs are limited to letters, digits, `-` and `_`, so a folder name cannot leave this folder.
+- A turn is two messages, the user's question and the agent's reply, numbered by `seq` (1, 2, 3, ...). A file holds at most 1000 messages; the next file starts after that.
+- The reply's `timings` gives the seconds for the whole request (`total_seconds`) and for each node that ran (`gate`, `reject`, `plan`, `act`, `answer`, `check`). Nodes that ran more than once add up.
+- `GET /v2/neo4j/patients/{patient_id}/chats?limit=10&offset=0` returns turns newest first, with `total_turns` for paging. The page shows the newest 10 and links to the full history.
+- The store reads each patient's files in full on each request and locks only within one API process. It is fine for a local single user; it is not a shared store.
+
+On the local model, the plan step is usually the slowest node, because the model is called once per step. Timings are shown so that this can be checked per question.
+
 ## Observability
 
 Three signals, all optional and off by default for traces.
