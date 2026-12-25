@@ -230,6 +230,16 @@ const POLL_MS = 2000;
           </table>
         </div>
 
+        <h3 class="agents-title">LangGraph</h3>
+        <p class="muted">LangGraph is the library that runs each agent as a graph: named steps (nodes) connected by edges, with a shared state that every step reads and updates. It is used in three graphs in this codebase.</p>
+        <ul class="agents-notes">
+          <li><strong>Multi-agent route</strong> (<code>agents/graph.py</code>, version 1): planner, ontology, query, validation, human gate, execution, response. Validation can send the query back to the query step for another try. The human gate pauses the graph until a person approves or rejects the query, then the run resumes. Failed or rejected runs end at their own finish nodes.</li>
+          <li><strong>Patient question agent v1</strong> (<code>services/patient_agent.py</code>): ground, generate, validate, execute, answer. Validation can send the query back to generate, up to three attempts.</li>
+          <li><strong>Patient question agent v2</strong> (<code>services/patient_agent_v2.py</code>): plan, act, answer, check. Plan and act repeat, up to four steps, then the answer is drafted and checked.</li>
+          <li><strong>Why LangGraph:</strong> each step returns only what it changes, the routing is explicit, the retry and loop paths are visible in the code, and the human pause is built in.</li>
+          <li><strong>Where its state lives:</strong> the human gate's checkpoint is in memory (MemorySaver), so paused runs are lost on restart. The patient agents keep their state only during one request.</li>
+        </ul>
+
         <h3 class="agents-title">Not agents</h3>
         <ul class="agents-notes">
           <li>Fixed patient questions (summary, diagnoses, treatment) are query templates on Neo4j. No model is used.</li>
