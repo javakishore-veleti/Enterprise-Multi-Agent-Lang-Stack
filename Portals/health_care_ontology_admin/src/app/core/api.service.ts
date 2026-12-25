@@ -187,6 +187,15 @@ export class ApiService {
     );
   }
 
+  /** Free-text question answered by the v2 agent: the model picks tools, the schema comes from Neo4j, and the answer is checked. */
+  askPatientAgentV2(patientId: string, question: string): Observable<PatientAgentAnswer> {
+    return this.http.post<PatientAgentAnswer>(
+      this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/agent-v2-ask`),
+      { question },
+      this.options(),
+    );
+  }
+
   /** Turns an HTTP failure into a message a non-developer can act on. */
   static errorMessage(error: unknown, baseUrl = 'the API'): string {
     if (error instanceof HttpErrorResponse) {

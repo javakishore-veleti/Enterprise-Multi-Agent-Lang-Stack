@@ -318,4 +318,7 @@ export interface PatientAgentAnswer {
   attempts: number;
   trace: string[];
   rejected: boolean;
+  supported?: boolean | null;
+  draft_answer?: string | null;
+  steps?: { step: number; tool: string; args: Record<string, unknown>; summary: string }[];
 }

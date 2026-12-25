@@ -93,3 +93,23 @@ curl -s -X POST "http://127.0.0.1:8000/v2/neo4j/patients/<patient_id>/agent-ask"
 ```
 
 The response includes `answer`, `cypher`, `rows`, `grounding`, `attempts`, `trace`, and `rejected`.
+
+## v2 (current free-text path)
+
+Endpoint: `POST /v2/neo4j/patients/{patient_id}/agent-v2-ask`. Code: `services/patient_agent_v2.py`. The page uses v2. v1 stays in place.
+
+What changed from v1:
+
+- **Tool choice, one step at a time.** The first step always reads the patient's stored values (`patient_facts`). After that the model picks one tool per step: `diagnosis_lookup` (term), `concept_search`, `run_cypher` (a validated, patient-scoped query, written by the model), or `finish`. A call that repeats an earlier tool and arguments ends the loop. At most four steps.
+- **Schema from Neo4j.** Labels, relationship types and properties come from `db.labels()`, `db.relationshipTypes()` and `db.schema.nodeTypeProperties()`, cached for five minutes. The hand-written copy is no longer used by v2. Neo4j reports only what is stored.
+- **Answer check.** After the answer is written, a second model call checks it against the observations. An answer the check cannot support is replaced with "I could not confirm this answer from the patient's records", and the draft is kept in the response.
+- **Refusals never count as a pass** in the question set.
+
+Question set: `health_care_ontology_app/tests/patient_agent_eval/cases.json`. Run it against the live data with:
+
+```bash
+cd health_care_ontology_app
+OLLAMA_MODEL=llama3.2:latest ../.venv/bin/python scripts/eval_patient_agent.py --agent v2
+```
+
+Result with `llama3.2:latest` on the loaded patient: 6 of 7 cases pass. The one miss is "Does this patient have hypertension?". The check refused the answer because the model could not phrase "no record of hypertension" in a way the check accepted. A stronger model is expected to do better; this has not been tested with `qwen2.5:latest`, which is not installed on the development machine.

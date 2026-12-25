@@ -94,8 +94,13 @@ import {
             <p class="answer__question">{{ g.question }}</p>
             <p class="answer__text">{{ g.answer }}</p>
             <p class="answer__meta">
-              @if (g.rejected) { The agent could not write a safe query. } @else { Agent attempts: {{ g.attempts }} }
+              @if (g.rejected) { The agent could not write a safe query. } @else { Agent steps: {{ g.attempts }} }
+              @if (g.supported === true) { · Checked against the records }
+              @if (g.supported === false) { · The check could not confirm this answer }
             </p>
+            @if (g.steps?.length) {
+              <ol class="steps">@for (st of g.steps ?? []; track st.step) { <li>Step {{ st.step }}: {{ st.tool }} ({{ st.summary }})</li> }</ol>
+            }
             @if (g.rows.length) {
               <div class="table-wrap">
                 <table class="data-table">
@@ -121,7 +126,7 @@ import {
 
       <details class="card card--blue how">
         <summary class="card-title">How the agent works</summary>
-        <p class="card-subtitle">Each question goes through these five steps. Only steps 2 and 5 use the LLM. Step 1 uses an embedding model.</p>
+        <p class="card-subtitle">Free-text questions use the v2 agent. The model picks one tool per step, the schema is read from Neo4j, and the answer is checked against the records before it is shown. The five steps below show how each step works. Only steps 2 and 5 use the LLM.</p>
         <ol class="flow" aria-label="Agent steps">
           <li class="flow__step flow__step--neo4j">
             <strong>1 Ground</strong>
@@ -296,7 +301,7 @@ export class MultiMillionPatientDetails implements OnInit {
     this.askError.set(null);
     this.answer.set(null);
     this.agentAnswer.set(null);
-    this.svc.askPatientAgent(this.patientId(), q).subscribe({
+    this.svc.askPatientAgentV2(this.patientId(), q).subscribe({
       next: (a) => {
         this.agentAnswer.set(a);
         this.asking.set(false);

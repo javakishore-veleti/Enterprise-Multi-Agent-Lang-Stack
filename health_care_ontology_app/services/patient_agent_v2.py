@@ -1,0 +1,383 @@
+"""Patient agent v2 (LangGraph): the model chooses tools one step at a time.
+
+Loop: plan (the LLM picks one tool) -> act (the tool runs) -> plan again, until
+the model picks finish or MAX_STEPS is reached. Then answer (the LLM writes from
+the observations) and check (the LLM confirms the answer stays within them).
+
+What is different from v1
+- The model picks a tool and reads its result before the next step.
+- The schema (labels, relationships, properties) is read from Neo4j with
+  db.labels(), db.relationshipTypes() and db.schema.nodeTypeProperties(). There
+  is no hand-written copy.
+- An answer the check cannot tie to the observations is replaced by a safe message.
+
+Safety is the same as v1: reads only, every query is bound to the patient ID,
+and the model never chooses which patient is read.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from typing import Any, Callable, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from services import patient_agent as v1
+
+MAX_STEPS = 4
+MAX_CYPHER_ATTEMPTS = 2
+ROWS_FOR_PROMPT = 20
+PROMPT_CHARS = 8000
+SCHEMA_TTL_SECONDS = 300.0
+DEFAULT_LIMIT = 50
+
+TOOLS: dict[str, str] = {
+    "patient_facts": "this patient's stored values and diagnoses. Args: none.",
+    "diagnosis_lookup": "this patient's diagnoses whose name or code contains a term. Args: term (string).",
+    "concept_search": "ontology concepts closest in meaning to the question. Args: none.",
+    "run_cypher": "write one read-only Cypher query for this patient. Use only when the tools above cannot answer. Args: hint (string, optional).",
+    "finish": "enough has been gathered to answer. Args: none.",
+}
+
+DIAGNOSIS_LOOKUP_CYPHER = """
+MATCH (p:Patient {patient_id: $patient_id})-[:HAS_DIAGNOSIS]->(d:Diagnosis)
+WHERE toLower(coalesce(d.name, '')) CONTAINS toLower($term) OR toLower(coalesce(d.code, '')) = toLower($term)
+RETURN d.code AS code, d.name AS name
+ORDER BY name
+LIMIT 50
+"""
+
+_SCHEMA_CACHE: dict[str, Any] = {"at": 0.0, "value": None}
+
+
+class AgentStateV2(TypedDict, total=False):
+    question: str
+    patient_id: str
+    schema: dict
+    observations: list[dict]
+    steps: int
+    next_tool: str
+    next_args: dict
+    answer: str
+    draft_answer: str
+    supported: bool | None
+    check_reason: str
+    trace: list[str]
+
+
+# ---------------------------------------------------------------- schema
+
+def load_schema(run_query: Callable[[str, dict], list[dict]], *, now: Callable[[], float] = time.monotonic) -> dict:
+    """Read labels, relationship types and properties from Neo4j. Cached for SCHEMA_TTL_SECONDS."""
+    cached = _SCHEMA_CACHE
+    if cached["value"] is not None and now() - cached["at"] < SCHEMA_TTL_SECONDS:
+        return cached["value"]
+    labels = [r["label"] for r in run_query("CALL db.labels() YIELD label RETURN label", {})]
+    rels = [r["relationshipType"] for r in run_query(
+        "CALL db.relationshipTypes() YIELD relationshipType RETURN relationshipType", {})]
+    props: dict[str, set] = {label: set() for label in labels}
+    for r in run_query(
+        "CALL db.schema.nodeTypeProperties() YIELD nodeType, propertyName RETURN nodeType, propertyName", {}
+    ):
+        label = str(r.get("nodeType") or "").lstrip(":").strip("`")
+        if label in props and r.get("propertyName"):
+            props[label].add(r["propertyName"])
+    value = {"labels": {label: sorted(p) for label, p in props.items()}, "relationships": sorted(rels)}
+    cached["at"] = now()
+    cached["value"] = value
+    return value
+
+
+def schema_text(schema: dict) -> str:
+    lines = ["Node labels and their properties (read from the database):"]
+    for label, props in sorted(schema.get("labels", {}).items()):
+        lines.append(f"- {label}: " + (", ".join(props) if props else "no properties"))
+    lines.append("Relationship types: " + (", ".join(schema.get("relationships", [])) or "none"))
+    return "\n".join(lines)
+
+
+# ------------------------------------------------------------ validation
+
+def validate_cypher_v2(cypher: str, schema: dict) -> str | None:
+    """None if the query is acceptable. Otherwise the reason it was rejected."""
+    text = " ".join((cypher or "").split())
+    if not text:
+        return "The query is empty."
+    if v1.WRITE_WORDS.search(text):
+        return "The query uses a write or procedure keyword. Only reads are allowed."
+    if not re.match(r"^(MATCH|OPTIONAL\s+MATCH|WITH)\b", text, re.I):
+        return "The query must start with MATCH."
+    if "$patient_id" not in text:
+        return "The query must filter on the parameter $patient_id."
+    if not re.search(r"patient_id\s*:\s*\$patient_id|p\.patient_id\s*=\s*\$patient_id", text):
+        return "The query must bind the patient with patient_id = $patient_id."
+    known_labels = schema.get("labels", {})
+    for label in re.findall(r"\(\s*\w*\s*:\s*(\w+)", text):
+        if label not in known_labels:
+            return f"There is no node label '{label}' in the database."
+    known_rels = set(schema.get("relationships", []))
+    for rel in re.findall(r"\[\s*\w*\s*:\s*(\w+)", text):
+        if rel not in known_rels:
+            return f"There is no relationship '{rel}' in the database."
+    bindings = dict(re.findall(r"\((\w+)\s*:\s*(\w+)", text))
+    for var, prop in re.findall(r"\b(\w+)\.(\w+)\b", text):
+        label = bindings.get(var)
+        if label and prop not in known_labels.get(label, []):
+            return f"{label} has no property '{prop}'."
+    return None
+
+
+# ----------------------------------------------------------------- prompts
+
+def _obs_text(observations: list[dict]) -> str:
+    items = []
+    for o in observations:
+        result = dict(o.get("result") or {})
+        if isinstance(result.get("rows"), list):
+            result["rows"] = result["rows"][:ROWS_FOR_PROMPT]
+        items.append({"step": o.get("step"), "tool": o.get("tool"), "args": o.get("args"), "result": result})
+    return json.dumps(items, default=str)[:PROMPT_CHARS]
+
+
+def _planner_prompt(state: AgentStateV2) -> str:
+    tools = "\n".join(f"- {name}: {desc}" for name, desc in TOOLS.items())
+    observed = _obs_text(state.get("observations", [])) if state.get("observations") else "none yet"
+    return (
+        "You answer one question about ONE patient by choosing tools, one at a time. "
+        "Do not repeat a call that already appears in the observations.\n"
+        "Available tools:\n" + tools + "\n\n"
+        + schema_text(state["schema"]) + "\n\n"
+        "Observations so far (JSON): " + observed + "\n"
+        "Question: " + state["question"] + "\n"
+        'Reply with JSON only: {"tool": "<tool name>", "args": {...}}'
+    )
+
+
+def _cypher_prompt(question: str, schema: dict, hint: str, last_error: str | None) -> str:
+    extra = ""
+    if hint:
+        extra += "\nHint: " + hint
+    if last_error:
+        extra += "\nYour previous query was rejected: " + last_error + "\nWrite a corrected query."
+    return (
+        "You write one read-only Cypher query for a Neo4j graph.\n"
+        + schema_text(schema) + "\n"
+        "Rules:\n"
+        "- Start from (p:Patient {patient_id: $patient_id}) and use the parameter $patient_id exactly.\n"
+        "- Read only: MATCH, OPTIONAL MATCH, WITH, RETURN. No write or procedure keywords.\n"
+        "- Use only the labels, relationships and properties listed above.\n"
+        "- Return at most " + str(DEFAULT_LIMIT) + " rows.\n"
+        + extra + "\n"
+        "Question: " + question + "\n"
+        'Reply with JSON only: {"cypher": "..."}'
+    )
+
+
+def _answer_prompt(state: AgentStateV2) -> str:
+    return (
+        "Answer the question using only the observations below. "
+        "If a lookup returned zero rows, say directly that nothing matching was recorded for this patient. "
+        "If the observations do not contain the answer, say so. "
+        "A null value means the value is not recorded. Keep it to 1 to 3 sentences.\n\n"
+        "Question: " + state["question"] + "\n"
+        "Observations (JSON): " + _obs_text(state.get("observations", [])) + "\n"
+        "Answer:"
+    )
+
+
+def _check_prompt(state: AgentStateV2) -> str:
+    return (
+        "Check the answer against the observations. Every fact in the answer must appear in the observations. "
+        "A statement that something is not recorded is supported when a lookup for it returned zero rows.\n"
+        'Reply with JSON only: {"supported": true or false, "reason": "short reason"}\n\n'
+        "Observations (JSON): " + _obs_text(state.get("observations", [])) + "\n"
+        "Answer: " + state.get("draft_answer", "")
+    )
+
+
+# ------------------------------------------------------------------- tools
+
+def _summary(result: dict) -> str:
+    if "error" in result:
+        return "error: " + str(result["error"])
+    if "rows" in result:
+        return f"{len(result['rows'])} row(s)"
+    return "ok"
+
+
+def run_tool(tool: str, args: dict, ctx: dict) -> dict:
+    """Run one tool. Every tool is bound to the patient ID from ctx."""
+    pid = ctx["patient_id"]
+    run_query = ctx["run_query"]
+    if tool == "patient_facts":
+        return {"rows": run_query(v1.PATIENT_CONTEXT_CYPHER, {"patient_id": pid})}
+    if tool == "diagnosis_lookup":
+        term = str(args.get("term", "")).strip()
+        if not term:
+            return {"error": "term is required"}
+        return {"rows": run_query(DIAGNOSIS_LOOKUP_CYPHER, {"patient_id": pid, "term": term})}
+    if tool == "concept_search":
+        vector = ctx["embed"](ctx["question"])
+        if not vector:
+            return {"error": "embedding unavailable"}
+        return {"rows": run_query(v1.CONCEPT_CYPHER, {"index": v1.CONCEPT_INDEX, "k": v1.CONCEPT_K, "vector": vector})}
+    if tool == "run_cypher":
+        hint = str(args.get("hint", "")).strip()
+        last_error: str | None = None
+        cypher = ""
+        for _ in range(MAX_CYPHER_ATTEMPTS):
+            out = ctx["generate_json"](_cypher_prompt(ctx["question"], ctx["schema"], hint, last_error))
+            cypher = str(out.get("cypher", "")).strip()
+            if "LIMIT" not in cypher.upper():
+                cypher = f"{cypher} LIMIT {DEFAULT_LIMIT}"
+            last_error = validate_cypher_v2(cypher, ctx["schema"])
+            if last_error is None:
+                return {"cypher": cypher, "rows": run_query(cypher, {"patient_id": pid})}
+        return {"cypher": cypher, "error": f"no safe query after {MAX_CYPHER_ATTEMPTS} attempts: {last_error}"}
+    return {}
+
+
+# ------------------------------------------------------------------- graph
+
+def build_patient_agent_v2(
+    *,
+    generate_json: Callable[[str], dict],
+    answer_text: Callable[[str], str],
+    run_query: Callable[[str, dict], list[dict]],
+    embed: Callable[[str], list[float] | None],
+):
+    def plan(state: AgentStateV2) -> dict:
+        trace = [*state.get("trace", [])]
+        if int(state.get("steps") or 0) >= MAX_STEPS:
+            trace.append("plan:step-limit")
+            return {"next_tool": "finish", "next_args": {}, "trace": trace}
+        observations = state.get("observations", [])
+        if not observations:
+            # Policy: the patient's own stored values are always read first.
+            trace.append("plan:patient_facts(first step)")
+            return {"next_tool": "patient_facts", "next_args": {}, "trace": trace}
+        try:
+            out = generate_json(_planner_prompt(state))
+        except Exception as exc:
+            trace.append(f"plan:error:{type(exc).__name__}")
+            return {"next_tool": "finish", "next_args": {}, "trace": trace}
+        tool = str(out.get("tool", "")).strip()
+        args = out.get("args") if isinstance(out.get("args"), dict) else {}
+        if tool not in TOOLS:
+            trace.append(f"plan:invalid-tool:{tool or 'empty'}")
+            tool = "finish"
+        if tool != "finish" and any(o.get("tool") == tool and (o.get("args") or {}) == args for o in observations):
+            trace.append(f"plan:repeat:{tool}")
+            tool = "finish"
+        trace.append(f"plan:{tool}")
+        return {"next_tool": tool, "next_args": args, "trace": trace}
+
+    def act(state: AgentStateV2) -> dict:
+        step = int(state.get("steps") or 0) + 1
+        tool = state["next_tool"]
+        args = state.get("next_args") or {}
+        ctx = {
+            "patient_id": state["patient_id"], "question": state["question"], "schema": state["schema"],
+            "run_query": run_query, "embed": embed, "generate_json": generate_json,
+        }
+        try:
+            result = run_tool(tool, args, ctx)
+        except Exception as exc:
+            result = {"error": f"{type(exc).__name__}: {exc}"}
+        observation = {"step": step, "tool": tool, "args": args, "result": result}
+        return {
+            "observations": [*state.get("observations", []), observation],
+            "steps": step,
+            "trace": [*state.get("trace", []), f"act:{tool}:{_summary(result)}"],
+        }
+
+    def answer(state: AgentStateV2) -> dict:
+        text = answer_text(_answer_prompt(state)).strip()
+        return {"draft_answer": text, "answer": text, "trace": [*state.get("trace", []), "answer"]}
+
+    def check(state: AgentStateV2) -> dict:
+        trace = [*state.get("trace", [])]
+        try:
+            out = generate_json(_check_prompt(state))
+        except Exception as exc:
+            trace.append(f"check:error:{type(exc).__name__}")
+            return {"supported": None, "check_reason": "The check did not run.", "trace": trace}
+        supported = bool(out.get("supported"))
+        trace.append(f"check:{'supported' if supported else 'not-supported'}")
+        if supported:
+            return {"supported": True, "check_reason": str(out.get("reason", "")), "trace": trace}
+        return {
+            "supported": False,
+            "check_reason": str(out.get("reason", "")),
+            "answer": "I could not confirm this answer from the patient's records. The steps below show what was found.",
+            "trace": trace,
+        }
+
+    def route_after_plan(state: AgentStateV2) -> str:
+        return "answer" if state.get("next_tool") == "finish" else "act"
+
+    graph = StateGraph(AgentStateV2)
+    graph.add_node("plan", plan)
+    graph.add_node("act", act)
+    graph.add_node("answer", answer)
+    graph.add_node("check", check)
+    graph.add_edge(START, "plan")
+    graph.add_conditional_edges("plan", route_after_plan, {"act": "act", "answer": "answer"})
+    graph.add_edge("act", "plan")
+    graph.add_edge("answer", "check")
+    graph.add_edge("check", END)
+    return graph.compile()
+
+
+def _rows_from(observations: list[dict]) -> list[dict]:
+    for o in reversed(observations):
+        rows = (o.get("result") or {}).get("rows")
+        if isinstance(rows, list) and rows:
+            return rows
+    return []
+
+
+def ask_patient_agent_v2(
+    patient_id: str,
+    question: str,
+    *,
+    schema: dict | None = None,
+    generate_json: Callable[[str], dict] | None = None,
+    answer_text: Callable[[str], str] | None = None,
+    run_query: Callable[[str, dict], list[dict]] | None = None,
+    embed: Callable[[str], list[float] | None] | None = None,
+) -> dict:
+    """Run the v2 agent for one patient. Returns the answer, the steps, the query and the rows."""
+    query_fn = run_query or v1._neo4j_runner
+    graph = build_patient_agent_v2(
+        generate_json=generate_json or v1._default_json,
+        answer_text=answer_text or v1._default_text,
+        run_query=query_fn,
+        embed=embed or v1._default_embed,
+    )
+    state_schema = schema if schema is not None else load_schema(query_fn)
+    final = graph.invoke({
+        "question": question.strip(), "patient_id": patient_id.strip(), "schema": state_schema,
+        "observations": [], "steps": 0, "trace": [],
+    })
+    observations = final.get("observations", [])
+    run_cyphers = [o for o in observations if o.get("tool") == "run_cypher"]
+    last_cypher = (run_cyphers[-1].get("result") or {}).get("cypher") if run_cyphers else None
+    return {
+        "question": question.strip(),
+        "answer": final.get("answer", ""),
+        "draft_answer": final.get("draft_answer"),
+        "supported": final.get("supported"),
+        "check_reason": final.get("check_reason", ""),
+        "cypher": last_cypher,
+        "rows": _rows_from(observations),
+        "attempts": final.get("steps", 0),
+        "steps": [
+            {"step": o["step"], "tool": o["tool"], "args": o.get("args") or {}, "summary": _summary(o.get("result") or {})}
+            for o in observations
+        ],
+        "trace": final.get("trace", []),
+        "rejected": any("error" in (o.get("result") or {}) for o in run_cyphers),
+    }
