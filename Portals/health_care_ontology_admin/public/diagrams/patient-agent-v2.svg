@@ -1,81 +1,126 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 860" width="1100" height="860" font-family="Helvetica, Arial, sans-serif"><title>Patient question agent v2 architecture</title><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f3b38"/></marker></defs><rect width="1100" height="860" fill="#ffffff"/><rect x="40" y="30" width="320" height="84" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
-<text x="200.0" y="56" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Question and patient ID</text>
-<text x="200.0" y="76" text-anchor="middle" font-size="12" fill="#334155">from the patient page URL</text>
-<rect x="177.0" y="85" width="46" height="20" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
-<text x="200.0" y="99" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">Code</text>
-<rect x="400" y="30" width="300" height="84" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
-<text x="550.0" y="56" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">1  Read record</text>
-<text x="550.0" y="76" text-anchor="middle" font-size="12" fill="#334155">one fixed Cypher query on this patient</text>
-<rect x="502.5" y="85" width="95" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
-<text x="550.0" y="99" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j query</text>
-<path d="M360,72 H400" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="400" y="150" width="300" height="104" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
-<text x="550.0" y="176" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">2  Plan</text>
-<text x="550.0" y="196" text-anchor="middle" font-size="12" fill="#334155">LLM reads question, schema and results so far;</text>
-<text x="550.0" y="212" text-anchor="middle" font-size="12" fill="#334155">returns one tool name and its arguments</text>
-<rect x="530.5" y="225" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
-<text x="550.0" y="239" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
-<path d="M550,114 V150" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="40" y="268" width="1020" height="186" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
-<text x="60" y="292" font-size="14" font-weight="700" fill="#0f3b38">3  Act: the chosen tool runs (one per step)</text>
-<rect x="70" y="312" width="300" height="120" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
-<text x="220.0" y="338" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Diagnosis lookup</text>
-<text x="220.0" y="358" text-anchor="middle" font-size="12" fill="#334155">fixed Cypher: diagnosis name contains the</text>
-<text x="220.0" y="374" text-anchor="middle" font-size="12" fill="#334155">term, or code equals it (no model)</text>
-<rect x="172.5" y="403" width="95" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
-<text x="220.0" y="417" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j query</text>
-<rect x="400" y="312" width="300" height="120" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
-<text x="550.0" y="338" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Concept search</text>
-<text x="550.0" y="358" text-anchor="middle" font-size="12" fill="#334155">embed the question, then the 5 closest</text>
-<text x="550.0" y="374" text-anchor="middle" font-size="12" fill="#334155">concepts by cosine in the vector index</text>
-<rect x="438.0" y="403" width="123" height="20" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
-<text x="499.5" y="417" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">Embedding model</text>
-<rect x="567.0" y="403" width="95" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
-<text x="614.5" y="417" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j query</text>
-<rect x="730" y="312" width="300" height="120" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
-<text x="880.0" y="338" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Run Cypher</text>
-<text x="880.0" y="358" text-anchor="middle" font-size="12" fill="#334155">LLM writes one read-only query; code checks</text>
-<text x="880.0" y="374" text-anchor="middle" font-size="12" fill="#334155">it; up to 2 tries; then Neo4j runs it</text>
-<rect x="810.0" y="403" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
-<text x="829.5" y="417" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
-<rect x="855.0" y="403" width="95" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
-<text x="902.5" y="417" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j query</text>
-<path d="M550,254 V268" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
-<path d="M1060,378 H1082 V202 H700" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
-<text x="760" y="184" font-size="12" fill="#0f3b38" font-style="italic">observations, repeat up to 4 steps</text>
-<path d="M550,454 V490" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
-<text x="562" y="476" font-size="12" fill="#0f3b38" font-style="italic">finish, step limit or repeated call</text>
-<rect x="400" y="490" width="300" height="84" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
-<text x="550.0" y="516" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">4  Answer</text>
-<text x="550.0" y="536" text-anchor="middle" font-size="12" fill="#334155">LLM drafts from the observations only</text>
-<rect x="530.5" y="545" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
-<text x="550.0" y="559" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
-<path d="M550,574 V600" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="400" y="600" width="300" height="84" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
-<text x="550.0" y="626" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">5  Check</text>
-<text x="550.0" y="646" text-anchor="middle" font-size="12" fill="#334155">LLM: is every fact in the observations?</text>
-<rect x="530.5" y="655" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
-<text x="550.0" y="669" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
-<path d="M400,642 H260 V722" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
-<text x="330" y="636" font-size="12" fill="#0f3b38" font-style="italic">yes</text>
-<path d="M700,642 H840 V722" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
-<text x="760" y="636" font-size="12" fill="#0f3b38" font-style="italic">no</text>
-<rect x="110" y="722" width="300" height="84" rx="10" fill="#ffffff" stroke="#15803d" stroke-width="1.6"/>
-<text x="260.0" y="748" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Final answer</text>
-<text x="260.0" y="768" text-anchor="middle" font-size="12" fill="#334155">answer, steps and rows are shown</text>
-<rect x="237.0" y="777" width="46" height="20" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
-<text x="260.0" y="791" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">Code</text>
-<rect x="690" y="722" width="320" height="84" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.6"/>
-<text x="850.0" y="748" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Could not confirm</text>
-<text x="850.0" y="768" text-anchor="middle" font-size="12" fill="#334155">replaces the answer; the draft is kept</text>
-<rect x="827.0" y="777" width="46" height="20" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
-<text x="850.0" y="791" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">Code</text>
-<text x="40" y="842" font-size="12" font-weight="700" fill="#0f3b38">Legend</text>
-<rect x="110" y="828" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
-<text x="129.5" y="842" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
-<rect x="165" y="828" width="95" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
-<text x="212.5" y="842" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j query</text>
-<rect x="276" y="828" width="123" height="20" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
-<text x="337.5" y="842" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">Embedding model</text>
-<rect x="415" y="828" width="46" height="20" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
-<text x="438.0" y="842" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">Code</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1140" width="1100" height="1140" font-family="Helvetica, Arial, sans-serif"><title>Patient question agent v2 architecture</title><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f3b38"/></marker></defs><rect width="1100" height="1140" fill="#ffffff"/><path d="M30,170 V700 A100,16 0 0 0 230,700 V170 Z" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+<ellipse cx="130" cy="170" rx="100" ry="16" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.8"/>
+<text x="130" y="390" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Neo4j database</text>
+<text x="130" y="408" text-anchor="middle" font-size="12" fill="#334155">Patient, Diagnosis, Branch</text>
+<text x="130" y="424" text-anchor="middle" font-size="12" fill="#334155">graph (read-only use here)</text>
+<text x="130" y="440" text-anchor="middle" font-size="12" fill="#334155">vector index for concepts</text>
+<rect x="103.5" y="461" width="53" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+<text x="130.0" y="475" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j</text>
+<rect x="880" y="250" width="190" height="710" rx="12" fill="#faf5ff" stroke="#6d28d9" stroke-width="1.4"/>
+<text x="975" y="278" text-anchor="middle" font-size="14" font-weight="700" fill="#4c1d95">Ollama (local server)</text>
+<rect x="896" y="300" width="158" height="92" rx="10" fill="#ffffff" stroke="#6d28d9" stroke-width="1.2"/>
+<text x="975" y="324" text-anchor="middle" font-size="13" font-weight="700" fill="#0f3b38">Chat model</text>
+<text x="975" y="342" text-anchor="middle" font-size="11" fill="#334155">writes JSON and text</text>
+<text x="975" y="358" text-anchor="middle" font-size="11" fill="#334155">configured: qwen2.5</text>
+<rect x="955.5" y="367" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
+<text x="975.0" y="381" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
+<rect x="896" y="560" width="158" height="92" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.2"/>
+<text x="975" y="584" text-anchor="middle" font-size="13" font-weight="700" fill="#0f3b38">Embedding model</text>
+<text x="975" y="602" text-anchor="middle" font-size="11" fill="#334155">nomic-embed-text</text>
+<text x="975" y="618" text-anchor="middle" font-size="11" fill="#334155">768 numbers per text</text>
+<rect x="913.5" y="627" width="123" height="20" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+<text x="975.0" y="641" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">Embedding model</text>
+<rect x="300" y="30" width="500" height="84" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
+<text x="550.0" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Question and patient ID</text>
+<text x="550.0" y="72" text-anchor="middle" font-size="12" fill="#334155">from the patient page URL</text>
+<rect x="523.5" y="85" width="53" height="20" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
+<text x="550.0" y="99" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">Input</text>
+<rect x="300" y="130" width="500" height="84" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
+<text x="550.0" y="154" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">1  Read record</text>
+<text x="550.0" y="172" text-anchor="middle" font-size="12" fill="#334155">one fixed Cypher query on this patient</text>
+<rect x="466.0" y="185" width="109" height="20" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1"/>
+<text x="520.5" y="199" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Deterministic</text>
+<rect x="581.0" y="185" width="53" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+<text x="607.5" y="199" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j</text>
+<rect x="300" y="250" width="500" height="100" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
+<text x="550.0" y="274" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">2  Plan</text>
+<text x="550.0" y="292" text-anchor="middle" font-size="12" fill="#334155">LLM reads the question, schema and results so far;</text>
+<text x="550.0" y="308" text-anchor="middle" font-size="12" fill="#334155">returns one tool name and its arguments</text>
+<rect x="494.0" y="321" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
+<text x="513.5" y="335" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
+<rect x="539.0" y="321" width="67" height="20" rx="10" fill="#e0e7ff" stroke="#4338ca" stroke-width="1"/>
+<text x="572.5" y="335" text-anchor="middle" font-size="11" font-weight="600" fill="#4338ca">Agentic</text>
+<path d="M550,114 V130" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M550,214 V250" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M550,350 V380" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="280" y="380" width="540" height="356" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+<text x="300" y="404" font-size="14" font-weight="700" fill="#0f3b38">3  Act: the chosen tool runs, one per step</text>
+<rect x="300" y="416" width="500" height="92" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
+<text x="550.0" y="440" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Diagnosis lookup</text>
+<text x="550.0" y="458" text-anchor="middle" font-size="12" fill="#334155">fixed Cypher: diagnosis name contains the term,</text>
+<text x="550.0" y="474" text-anchor="middle" font-size="12" fill="#334155">or code equals it (no model)</text>
+<rect x="466.0" y="479" width="109" height="20" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1"/>
+<text x="520.5" y="493" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Deterministic</text>
+<rect x="581.0" y="479" width="53" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+<text x="607.5" y="493" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j</text>
+<rect x="300" y="522" width="500" height="92" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
+<text x="550.0" y="546" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Concept search</text>
+<text x="550.0" y="564" text-anchor="middle" font-size="12" fill="#334155">embed the question, then the 5 closest concepts</text>
+<text x="550.0" y="580" text-anchor="middle" font-size="12" fill="#334155">by cosine score in the Neo4j vector index</text>
+<rect x="401.5" y="585" width="109" height="20" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1"/>
+<text x="456.0" y="599" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Deterministic</text>
+<rect x="516.5" y="585" width="123" height="20" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+<text x="578.0" y="599" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">Embedding model</text>
+<rect x="645.5" y="585" width="53" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+<text x="672.0" y="599" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j</text>
+<rect x="300" y="628" width="500" height="92" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
+<text x="550.0" y="652" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Run Cypher</text>
+<text x="550.0" y="670" text-anchor="middle" font-size="12" fill="#334155">LLM writes one read-only query; code checks it</text>
+<text x="550.0" y="686" text-anchor="middle" font-size="12" fill="#334155">(write words, patient filter, names); up to 2 tries; then runs</text>
+<rect x="443.5" y="691" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
+<text x="463.0" y="705" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
+<rect x="488.5" y="691" width="109" height="20" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1"/>
+<text x="543.0" y="705" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Deterministic</text>
+<rect x="603.5" y="691" width="53" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+<text x="630.0" y="705" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j</text>
+<rect x="300" y="764" width="500" height="84" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
+<text x="550.0" y="788" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">4  Answer</text>
+<text x="550.0" y="806" text-anchor="middle" font-size="12" fill="#334155">LLM drafts from the observations only</text>
+<rect x="530.5" y="819" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
+<text x="550.0" y="833" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
+<rect x="300" y="880" width="500" height="84" rx="10" fill="#ffffff" stroke="#0f3b38" stroke-width="1.6"/>
+<text x="550.0" y="904" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">5  Check</text>
+<text x="550.0" y="922" text-anchor="middle" font-size="12" fill="#334155">LLM: is every fact in the draft in the observations?</text>
+<rect x="530.5" y="935" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
+<text x="550.0" y="949" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
+<rect x="300" y="1000" width="230" height="84" rx="10" fill="#ffffff" stroke="#15803d" stroke-width="1.6"/>
+<text x="415.0" y="1024" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Final answer</text>
+<text x="415.0" y="1042" text-anchor="middle" font-size="12" fill="#334155">answer, steps and rows are shown</text>
+<rect x="360.5" y="1055" width="109" height="20" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1"/>
+<text x="415.0" y="1069" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Deterministic</text>
+<rect x="570" y="1000" width="230" height="84" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.6"/>
+<text x="685.0" y="1024" text-anchor="middle" font-size="15" font-weight="700" fill="#0f3b38">Could not confirm</text>
+<text x="685.0" y="1042" text-anchor="middle" font-size="12" fill="#334155">replaces the answer; draft kept</text>
+<rect x="630.5" y="1055" width="109" height="20" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1"/>
+<text x="685.0" y="1069" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Deterministic</text>
+<path d="M300,172 H230" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M300,462 H230" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M300,568 H230" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M300,674 H230" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M800,290 H880" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M800,568 H880" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M800,674 H880" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M800,806 H880" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M800,922 H880" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M550,736 V764" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="562" y="752" font-size="12" font-style="italic" fill="#0f3b38" text-anchor="start">finish, step limit or repeated call</text>
+<path d="M550,848 V880" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M415,964 V1000" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="425" y="990" font-size="12" font-style="italic" fill="#0f3b38" text-anchor="start">yes</text>
+<path d="M685,964 V1000" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="695" y="990" font-size="12" font-style="italic" fill="#0f3b38" text-anchor="start">no</text>
+<path d="M820,560 H840 V330 H800" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="830" y="372" text-anchor="end" font-size="12" font-style="italic" fill="#0f3b38">observations, repeat up to 4 steps</text>
+<text x="40" y="1116" font-size="12" font-weight="700" fill="#0f3b38">Legend</text>
+<rect x="110" y="1102" width="53" height="20" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
+<text x="136.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">Input</text>
+<rect x="177" y="1102" width="109" height="20" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1"/>
+<text x="231.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Deterministic</text>
+<rect x="300" y="1102" width="67" height="20" rx="10" fill="#e0e7ff" stroke="#4338ca" stroke-width="1"/>
+<text x="333.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#4338ca">Agentic</text>
+<rect x="381" y="1102" width="39" height="20" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"/>
+<text x="400.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">LLM</text>
+<rect x="434" y="1102" width="123" height="20" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+<text x="495.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">Embedding model</text>
+<rect x="571" y="1102" width="53" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+<text x="597.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j</text></svg>

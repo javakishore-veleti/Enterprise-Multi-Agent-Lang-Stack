@@ -251,7 +251,7 @@ const POLL_MS = 2000;
               </tr>
               <tr>
                 <td><strong>2 Plan</strong></td>
-                <td>LLM (chat model, JSON output).</td>
+                <td>Agentic. The LLM chat model chooses the next step (JSON output), within a limit of four steps.</td>
                 <td>The question, the schema read from Neo4j, and the results so far.</td>
                 <td>The model names one tool and its arguments. An unknown tool, or a repeat of an earlier call, ends the loop. At most four steps.</td>
                 <td>Tool name and arguments.</td>
