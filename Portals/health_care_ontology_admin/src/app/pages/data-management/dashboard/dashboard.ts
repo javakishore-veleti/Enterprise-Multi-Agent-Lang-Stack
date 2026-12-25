@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ApiService } from '../../../core/api.service';
@@ -9,7 +10,7 @@ const POLL_MS = 2000;
 
 @Component({
   selector: 'app-data-management-dashboard',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   template: `
     <header class="page-header">
       <div>
@@ -25,7 +26,14 @@ const POLL_MS = 2000;
         <div class="why">
           <strong>Why we need this</strong>
           <ul>
-            <li>The free-text patient agent and the concept search run on Ollama models. If the chat model is missing, those questions fail at run time.</li>
+            <li>
+              The free-text patient agent and the concept search run on Ollama models. If the chat model is missing, those questions fail at run time. To reach it:
+              <ul>
+                <li>Open <a routerLink="/patients/multi-million-search">Multi-Million Patients Search</a>.</li>
+                <li>Click View on a patient. That opens the patient details page, which has its own patient ID.</li>
+                <li>Use "Ask about this patient" on that page. This is where the embedding model runs (the concept search step) and the chat model writes the answer.</li>
+              </ul>
+            </li>
             <li>The embedding model turns text into vectors for concept search. Without it, grounding and document linking cannot run.</li>
             <li>The deployment setting says where the models should live (this machine, each node, or a dedicated server), so the table shows what is actually there.</li>
             <li>Install pulls the configured model through the middleware (the FastAPI API in <code>health_care_ontology_app</code>, at <code>/v2/system/ollama/install</code>), so no terminal is needed.</li>
@@ -129,6 +137,7 @@ const POLL_MS = 2000;
     .acc__body { margin-top: 12px; display: grid; gap: 12px; }
     .why { background: #f4f8f7; border-radius: 10px; padding: 10px 14px; font-size: 14px; color: #1f3b38; }
     .why ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+    .why ul ul { margin-top: 4px; }
     .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
     .facts dt { color: #4b6360; }
     .facts dd { margin: 0; }
