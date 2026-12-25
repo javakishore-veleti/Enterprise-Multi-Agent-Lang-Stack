@@ -15,6 +15,9 @@ from enterprise.observability import trace_span
 logger = logging.getLogger("healthcare_ontology.agent")
 
 
+from enterprise.observability import traced
+
+@traced("agent.node.ontology")
 def ontology_node(state: AgentState) -> dict[str, Any]:
     question = state.get("question") or ""
     session_id = state.get("session_id") or ""

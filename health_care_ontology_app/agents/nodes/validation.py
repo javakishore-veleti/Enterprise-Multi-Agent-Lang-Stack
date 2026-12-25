@@ -13,6 +13,9 @@ from core.sparql_validator import SparqlQueryValidator
 logger = logging.getLogger("healthcare_ontology.agent")
 
 
+from enterprise.observability import traced
+
+@traced("agent.node.validation")
 def validation_node(state: AgentState) -> dict[str, Any]:
     query_type = state.get("query_type") or "cypher"
     draft = state.get("draft_query") or ""

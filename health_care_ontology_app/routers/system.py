@@ -40,6 +40,16 @@ def get_metrics():
     return metrics.snapshot()
 
 
+@router.get("/metrics/prometheus")
+def get_metrics_prometheus():
+    """Prometheus text format for the patient agents and LLM calls (scraped by Prometheus)."""
+    from fastapi import Response
+
+    from core.metrics_llm import PROMETHEUS_CONTENT_TYPE, prometheus_text
+
+    return Response(content=prometheus_text(), media_type=PROMETHEUS_CONTENT_TYPE)
+
+
 @router.get("/jobs/{job_id}")
 def get_job(job_id: str):
     job = job_store.get(job_id)

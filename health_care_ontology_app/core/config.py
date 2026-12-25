@@ -115,4 +115,5 @@ def get_settings():
         "otel_enabled": os.getenv("OTEL_ENABLED", "false").lower() == "true",
         "otel_service_name": os.getenv("OTEL_SERVICE_NAME", "healthcare-ontology-api"),
         "otel_exporter_otlp_endpoint": os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", ""),
+        "otel_metrics_enabled": os.getenv("OTEL_METRICS_ENABLED", "true").lower() == "true",
     }

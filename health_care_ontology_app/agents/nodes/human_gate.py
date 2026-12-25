@@ -9,6 +9,9 @@ from langgraph.types import interrupt
 from agents.state import AgentState
 
 
+from enterprise.observability import traced
+
+@traced("agent.node.human_gate")
 def human_gate_node(state: AgentState) -> dict[str, Any]:
     """Pause for approval when Planner flagged HITL; otherwise auto-approve."""
     trace = list(state.get("trace") or [])

@@ -44,6 +44,9 @@ Return ONLY valid JSON (no markdown):
 )
 
 
+from core.metrics_llm import llm_timer
+from enterprise.observability import traced
+
 def _heuristic_plan(question: str) -> dict[str, Any]:
     q = question.lower()
     if any(k in q for k in ("sparql", "rdf", "owl class", "triple")):
@@ -98,6 +101,7 @@ def _parse_json(text: str) -> dict[str, Any] | None:
     return None
 
 
+@traced("agent.node.planner")
 def planner_node(state: AgentState) -> dict[str, Any]:
     question = (state.get("question") or "").strip()
     memory_context = state.get("memory_context") or ""
@@ -112,9 +116,10 @@ def planner_node(state: AgentState) -> dict[str, Any]:
     planned = None
     try:
         llm = ChatOllama(model=settings["ollama_model"], temperature=0)
-        raw = llm.invoke(
-            _PLANNER_PROMPT.format(question=question, memory_context=memory_context or "(none)")
-        )
+        with llm_timer("planner"):
+            raw = llm.invoke(
+                _PLANNER_PROMPT.format(question=question, memory_context=memory_context or "(none)")
+            )
         content = getattr(raw, "content", str(raw))
         planned = _parse_json(content)
     except Exception as exc:

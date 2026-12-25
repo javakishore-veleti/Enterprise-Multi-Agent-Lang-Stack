@@ -11,6 +11,8 @@ from core.dependencies import get_cypher_generator, get_sparql_generator
 logger = logging.getLogger("healthcare_ontology.agent")
 
 
+from enterprise.observability import traced
+
 def _grounded_question(state: AgentState) -> str:
     parts = [state.get("question") or ""]
     ctx = state.get("ontology_context") or ""
@@ -29,6 +31,7 @@ def _grounded_question(state: AgentState) -> str:
     return "\n".join(parts)
 
 
+@traced("agent.node.query")
 def query_node(state: AgentState) -> dict[str, Any]:
     query_type = state.get("query_type") or "cypher"
     attempts = int(state.get("query_attempts") or 0) + 1

@@ -123,4 +123,19 @@
 <rect x="434" y="1102" width="123" height="20" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
 <text x="495.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">Embedding model</text>
 <rect x="571" y="1102" width="53" height="20" rx="10" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
-<text x="597.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j</text></svg>
+<text x="597.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">Neo4j</text>
+<rect x="850" y="30" width="220" height="190" rx="12" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.4"/>
+<text x="960" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#0c4a6e">Observability</text>
+<text x="960" y="72" text-anchor="middle" font-size="12" fill="#334155">every step sends spans</text>
+<text x="960" y="88" text-anchor="middle" font-size="12" fill="#334155">and metrics</text>
+<text x="960" y="112" text-anchor="middle" font-size="12" fill="#334155">Phoenix: traces, LLM calls</text>
+<text x="960" y="128" text-anchor="middle" font-size="12" fill="#334155">(port 6006)</text>
+<text x="960" y="150" text-anchor="middle" font-size="12" fill="#334155">Prometheus: counters, timings</text>
+<text x="960" y="166" text-anchor="middle" font-size="12" fill="#334155">(/metrics/prometheus)</text>
+<text x="960" y="180" text-anchor="middle" font-size="12" fill="#334155">Grafana: dashboards</text>
+<rect x="890" y="190" width="140" height="20" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="1"/>
+<text x="960" y="204" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">Observability</text>
+<path d="M800,72 H850" fill="none" stroke="#0f3b38" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="638" y="1102" width="109" height="20" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="1"/>
+<text x="692.5" y="1116" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">Observability</text>
+</svg>

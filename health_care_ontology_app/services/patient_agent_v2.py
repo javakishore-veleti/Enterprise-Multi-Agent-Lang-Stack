@@ -24,6 +24,8 @@ from typing import Any, Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from core.metrics_llm import llm_timer, record_check, record_step
+from enterprise.observability import trace_span, traced
 from services import patient_agent_common as common
 
 MAX_STEPS = 4
@@ -228,7 +230,8 @@ def run_tool(tool: str, args: dict, ctx: dict) -> dict:
         last_error: str | None = None
         cypher = ""
         for _ in range(MAX_CYPHER_ATTEMPTS):
-            out = ctx["generate_json"](_cypher_prompt(ctx["question"], ctx["schema"], hint, last_error))
+            with llm_timer("run_cypher"):
+                out = ctx["generate_json"](_cypher_prompt(ctx["question"], ctx["schema"], hint, last_error))
             cypher = str(out.get("cypher", "")).strip()
             if "LIMIT" not in cypher.upper():
                 cypher = f"{cypher} LIMIT {DEFAULT_LIMIT}"
@@ -248,6 +251,7 @@ def build_patient_agent_v2(
     run_query: Callable[[str, dict], list[dict]],
     embed: Callable[[str], list[float] | None],
 ):
+    @traced("agent.v2.plan")
     def plan(state: AgentStateV2) -> dict:
         trace = [*state.get("trace", [])]
         if int(state.get("steps") or 0) >= MAX_STEPS:
@@ -259,7 +263,8 @@ def build_patient_agent_v2(
             trace.append("plan:patient_facts(first step)")
             return {"next_tool": "patient_facts", "next_args": {}, "trace": trace}
         try:
-            out = generate_json(_planner_prompt(state))
+            with llm_timer("plan"):
+                out = generate_json(_planner_prompt(state))
         except Exception as exc:
             trace.append(f"plan:error:{type(exc).__name__}")
             return {"next_tool": "finish", "next_args": {}, "trace": trace}
@@ -282,10 +287,14 @@ def build_patient_agent_v2(
             "patient_id": state["patient_id"], "question": state["question"], "schema": state["schema"],
             "run_query": run_query, "embed": embed, "generate_json": generate_json,
         }
-        try:
-            result = run_tool(tool, args, ctx)
-        except Exception as exc:
-            result = {"error": f"{type(exc).__name__}: {exc}"}
+        record_step(tool)
+        with trace_span("agent.v2.act", {"agent.tool": tool, "agent.step": step}) as sp:
+            try:
+                result = run_tool(tool, args, ctx)
+            except Exception as exc:
+                result = {"error": f"{type(exc).__name__}: {exc}"}
+            if sp is not None and isinstance(result.get("rows"), list):
+                sp.set_attribute("agent.rows", len(result["rows"]))
         observation = {"step": step, "tool": tool, "args": args, "result": result}
         return {
             "observations": [*state.get("observations", []), observation],
@@ -293,18 +302,27 @@ def build_patient_agent_v2(
             "trace": [*state.get("trace", []), f"act:{tool}:{_summary(result)}"],
         }
 
+    @traced("agent.v2.answer")
     def answer(state: AgentStateV2) -> dict:
-        text = answer_text(_answer_prompt(state)).strip()
+        with llm_timer("answer"):
+            text = answer_text(_answer_prompt(state)).strip()
         return {"draft_answer": text, "answer": text, "trace": [*state.get("trace", []), "answer"]}
 
+    @traced("agent.v2.check")
     def check(state: AgentStateV2) -> dict:
         trace = [*state.get("trace", [])]
         try:
-            out = generate_json(_check_prompt(state))
+            with llm_timer("check"):
+                out = generate_json(_check_prompt(state))
         except Exception as exc:
             trace.append(f"check:error:{type(exc).__name__}")
+            record_check("unchecked")
             return {"supported": None, "check_reason": "The check did not run.", "trace": trace}
         supported = bool(out.get("supported"))
+        record_check("supported" if supported else "not_supported")
+        from opentelemetry import trace as otel_trace
+
+        otel_trace.get_current_span().set_attribute("agent.supported", supported)
         trace.append(f"check:{'supported' if supported else 'not-supported'}")
         if supported:
             return {"supported": True, "check_reason": str(out.get("reason", "")), "trace": trace}

@@ -98,3 +98,30 @@ OLLAMA_MODEL=qwen2.5:latest ../.venv/bin/python scripts/eval_patient_agent.py
 ```
 
 Result with `llama3.2:latest` on the loaded patient: 6 of 7 cases pass. The one miss is "Does this patient have hypertension?". The check refused the answer because the model could not phrase "no record of hypertension" in a way the check accepted. A stronger model is expected to do better; this has not been tested with `qwen2.5:latest`, which is not installed on the development machine.
+
+## Observability
+
+Three signals, all optional and off by default for traces.
+
+**Traces (OpenTelemetry, OTLP over HTTP)**
+- Turn on with `OTEL_ENABLED=true` and `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:6006/v1/traces` (Arize Phoenix in the local LLM-ops stack). `OTEL_SERVICE_NAME` sets the service name.
+- LangChain calls (the Ollama chat model) are traced automatically through OpenInference.
+- Spans, by name:
+  - `agent.node.<name>`: each multi-agent LangGraph node (planner, ontology, query, validation, human_gate, execution, response).
+  - `agent.v2.plan`, `agent.v2.act` (attributes `agent.tool`, `agent.step`, `agent.rows`), `agent.v2.answer`, `agent.v2.check` (attribute `agent.supported`).
+  - `neo4j.query` (attributes `db.system`, `db.label`: the first node label in the query, never its values).
+- Spans never carry the question text, the patient ID or record values.
+
+**Metrics (Prometheus)**
+- `GET /metrics/prometheus` serves the text format. `GET /metrics` keeps its JSON shape.
+- `healthcare_agent_steps_total{tool}`: v2 steps by tool.
+- `healthcare_llm_call_seconds{component}`: LLM call duration. Components: `plan`, `run_cypher`, `answer`, `check`, `planner`, `response`.
+- `healthcare_agent_checks_total{outcome}`: `supported`, `not_supported`, `unchecked`.
+- `OTEL_METRICS_ENABLED=false` stops recording.
+
+**Ports**
+- Phoenix UI and OTLP: 6006 (traces).
+- The API: 8000. Prometheus scrapes `http://host.docker.internal:8000/metrics/prometheus` (or `127.0.0.1:8000` when Prometheus runs on the host).
+- Grafana: 3000 (dashboards over Prometheus).
+
+Tests: `tests/test_observability_llm.py` (span helper no-op when off, same v2 result when off, counters, the route, span attributes and absence of patient data).

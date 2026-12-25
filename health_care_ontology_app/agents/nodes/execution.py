@@ -11,6 +11,9 @@ from core.dependencies import get_ontology, get_sparql_to_cypher
 logger = logging.getLogger("healthcare_ontology.agent")
 
 
+from enterprise.observability import traced
+
+@traced("agent.node.execution")
 def execution_node(state: AgentState) -> dict[str, Any]:
     query_type = state.get("query_type") or "cypher"
     query = state.get("validated_query") or state.get("draft_query") or ""

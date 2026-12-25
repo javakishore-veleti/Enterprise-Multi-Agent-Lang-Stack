@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 import re
 
+from enterprise.observability import trace_span
+
 CONCEPT_INDEX = "multi_million_ontology_concept_embeddings"
 CONCEPT_K = 5
 WRITE_WORDS = re.compile(r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|CALL|LOAD|FOREACH)\b", re.I)
@@ -49,6 +51,12 @@ def _default_embed(text: str) -> list[float] | None:
     return _ollama_embed(text)
 
 
+def _query_label(cypher: str) -> str:
+    """First node label in the query, for tracing. Values are never recorded."""
+    m = re.search(r"\(\s*\w*\s*:\s*(\w+)", cypher or "")
+    return m.group(1) if m else "none"
+
+
 def _neo4j_runner(cypher: str, params: dict) -> list[dict]:
     from neo4j import GraphDatabase
 
@@ -58,6 +66,7 @@ def _neo4j_runner(cypher: str, params: dict) -> list[dict]:
     driver = GraphDatabase.driver(s["neo4j_uri"], auth=(s["neo4j_username"], s["neo4j_password"]))
     try:
         with driver.session(database=s["neo4j_database"]) as session:
-            return [dict(r) for r in session.run(cypher, **params)]
+            with trace_span("neo4j.query", {"db.system": "neo4j", "db.label": _query_label(cypher)}):
+                return [dict(r) for r in session.run(cypher, **params)]
     finally:
         driver.close()

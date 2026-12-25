@@ -15,6 +15,8 @@ from core.config import get_settings
 logger = logging.getLogger("healthcare_ontology.agent")
 
 
+from enterprise.observability import traced
+
 def _fallback_answer(state: AgentState, *, failed: bool = False) -> str:
     if failed:
         err = state.get("validation_error") or state.get("execution_error") or "unknown error"
@@ -37,6 +39,7 @@ def _fallback_answer(state: AgentState, *, failed: bool = False) -> str:
     )
 
 
+@traced("agent.node.response")
 def response_node(state: AgentState) -> dict[str, Any]:
     return _compose_response(state, failed=False)
 
@@ -90,7 +93,8 @@ Results JSON:
 {json.dumps((state.get('results') or [])[:25], default=str)[:4000]}
 
 Answer:"""
-            raw = llm.invoke(prompt)
+            with llm_timer("response"):
+                raw = llm.invoke(prompt)
             content = getattr(raw, "content", str(raw)).strip()
             if content:
                 answer = content

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 from contextlib import contextmanager
@@ -75,6 +76,14 @@ def configure_observability() -> dict[str, Any]:
                 status["otel_exporter"] = "noop"
             trace.set_tracer_provider(provider)
             _otel_tracer = trace.get_tracer("healthcare.ontology")
+            try:
+                from openinference.instrumentation.langchain import LangChainInstrumentor
+
+                LangChainInstrumentor().instrument(tracer_provider=provider)
+                status["langchain_instrumented"] = True
+            except Exception as exc:
+                logger.warning("LangChain instrumentation unavailable: %s", exc)
+                status["langchain_instrumented"] = False
             status["otel"] = True
         except Exception as exc:
             logger.warning("OpenTelemetry setup failed: %s", exc)
@@ -99,6 +108,20 @@ def trace_span(name: str, attributes: Optional[dict[str, Any]] = None) -> Iterat
                     except Exception:
                         span.set_attribute(k, str(v))
         yield span
+
+
+def traced(name: str):
+    """Run the decorated function inside a span called name (no-op when OTEL is off)."""
+
+    def decorator(fn):
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            with trace_span(name):
+                return fn(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
 
 
 def langsmith_run_url(run_id: str | None = None) -> str | None:
