@@ -369,4 +369,17 @@ export interface PatientAgentAnswer {
   supported?: boolean | null;
   draft_answer?: string | null;
   steps?: { step: number; tool: string; args: Record<string, unknown>; summary: string }[];
+  answer_id?: string | null;
+  prompt_versions?: { plan?: string; cypher?: string; answer?: string; check?: string } | null;
+}
+
+/** POST /v2/feedback body: the answer the user rated and what produced it. */
+export interface AnswerFeedbackRequest {
+  answer_id: string;
+  patient_id: string;
+  question: string;
+  answer: string;
+  rating: 'up' | 'down';
+  comment?: string;
+  prompt_versions?: { plan?: string; cypher?: string; answer?: string; check?: string } | null;
 }

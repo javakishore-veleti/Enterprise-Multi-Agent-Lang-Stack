@@ -13,10 +13,12 @@ from pydantic import BaseModel, Field
 
 from agents.graph import get_agent_graph, serialize_state
 from agents.memory import get_agent_memory
+from core.metrics_llm import agent_run_timer
 from core.config import get_settings
 from core.job_store import job_store
 from core.rate_limit import SlidingWindowRateLimiter
 from enterprise.cost import cost_tracker
+from core.metrics_llm import record_guardrail
 from enterprise.guardrails import check_input, check_output
 from enterprise.monitoring import monitor
 from enterprise.observability import trace_span
@@ -82,6 +84,7 @@ def _build_inputs(
     question = request.question.strip()
     if settings.get("guardrails_enabled", True):
         g = check_input(question)
+        record_guardrail("input", "block" if not g.allowed else ("flag" if g.flags else "pass"))
         if not g.allowed:
             monitor.incr("guardrail_blocks")
             raise HTTPException(status_code=400, detail={"blocked": True, "reason": g.reason, "flags": g.flags})
@@ -128,6 +131,7 @@ def _finalize_payload(values: dict[str, Any], *, interrupted: bool = False, inte
     answer = values.get("answer") or ""
     if answer and get_settings().get("guardrails_enabled", True):
         out = check_output(answer)
+        record_guardrail("output", "block" if not out.allowed else ("flag" if out.flags else "pass"))
         if out.allowed and out.redacted_text:
             answer = out.redacted_text
         elif not out.allowed:
@@ -163,7 +167,8 @@ def _invoke_graph(inputs: dict[str, Any], config: dict[str, Any]) -> dict[str, A
     started = time.perf_counter()
     with trace_span("agent.invoke", {"tenant_id": tenant_id, "thread_id": config["configurable"]["thread_id"]}):
         try:
-            result = graph.invoke(inputs, config=config)
+            with agent_run_timer("multi_agent"):
+                result = graph.invoke(inputs, config=config)
             cost_tracker.record(tenant_id, "agent_run", units=1, meta={"path": "sync"})
             cost_tracker.record(tenant_id, "llm_call", units=3, meta={"estimated": True})
         except Exception:

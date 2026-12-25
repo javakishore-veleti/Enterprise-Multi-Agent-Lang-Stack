@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ApiService } from '../../../core/api.service';
 import {
+  AnswerFeedbackRequest,
   Neo4jPatientDetail,
   PatientAgentAnswer,
   PatientAnswer,
@@ -120,6 +121,22 @@ import {
                 <ol class="steps">@for (t of g.trace; track $index) { <li>{{ t }}</li> }</ol>
               </details>
             }
+            @if (g.answer_id) {
+              <div class="feedback" aria-label="Answer feedback">
+                <span class="feedback__label">Was this answer helpful?</span>
+                <button type="button" class="btn btn--outline" [attr.aria-pressed]="feedbackRating() === 'up'" [disabled]="feedbackDone()" (click)="pickRating('up')">Helpful</button>
+                <button type="button" class="btn btn--outline" [attr.aria-pressed]="feedbackRating() === 'down'" [disabled]="feedbackDone()" (click)="pickRating('down')">Not helpful</button>
+              </div>
+              @if (feedbackRating() && !feedbackDone()) {
+                <div class="feedback__comment">
+                  <label for="fb-comment">Optional comment (500 characters at most)</label>
+                  <textarea id="fb-comment" maxlength="500" rows="2" [value]="feedbackComment()" (input)="feedbackComment.set($any($event.target).value)"></textarea>
+                  <button type="button" class="btn btn--primary" [disabled]="feedbackSaving()" (click)="sendFeedback()">Send feedback</button>
+                </div>
+              }
+              @if (feedbackDone()) { <p class="feedback__thanks">Thanks, feedback saved.</p> }
+              @if (feedbackError()) { <p class="feedback__error" role="alert">{{ feedbackError() }}</p> }
+            }
           </div>
         }
       </details>
@@ -233,6 +250,14 @@ import {
     .agent__row input { flex: 1; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; }
     .answer--agent { margin-top: 12px; }
     .answer__meta { margin: 0 0 8px; font-size: 0.85rem; color: #475569; }
+    .feedback { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .feedback__label { font-size: 0.85rem; color: #475569; margin-right: 4px; }
+    .feedback__comment { display: grid; gap: 6px; margin-top: 8px; max-width: 560px; }
+    .feedback__comment label { font-size: 0.85rem; color: #475569; }
+    .feedback__comment textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .feedback__comment .btn { justify-self: start; }
+    .feedback__thanks { margin: 8px 0 0; color: #166534; font-size: 0.9rem; }
+    .feedback__error { margin: 8px 0 0; color: #92400e; font-size: 0.9rem; }
     .steps { margin: 6px 0 0; padding-left: 18px; font-size: 0.8rem; }
     .answer .table-wrap { margin: 8px 0; overflow-x: auto; }
     .answer .data-table th, .answer .data-table td { font-size: 0.82rem; }
@@ -253,6 +278,11 @@ export class MultiMillionPatientDetails implements OnInit {
   readonly asking = signal(false);
   readonly freeQuestion = signal('');
   readonly agentAnswer = signal<PatientAgentAnswer | null>(null);
+  readonly feedbackRating = signal<'up' | 'down' | null>(null);
+  readonly feedbackComment = signal('');
+  readonly feedbackSaving = signal(false);
+  readonly feedbackDone = signal(false);
+  readonly feedbackError = signal<string | null>(null);
   readonly askError = signal<string | null>(null);
   readonly answer = signal<PatientAnswer | null>(null);
 
@@ -300,6 +330,7 @@ export class MultiMillionPatientDetails implements OnInit {
     this.askError.set(null);
     this.answer.set(null);
     this.agentAnswer.set(null);
+    this.resetFeedback();
     this.svc.askPatientAgentV2(this.patientId(), q).subscribe({
       next: (a) => {
         this.agentAnswer.set(a);
@@ -321,6 +352,7 @@ export class MultiMillionPatientDetails implements OnInit {
     this.askError.set(null);
     this.answer.set(null);
     this.agentAnswer.set(null);
+    this.resetFeedback();
     this.svc.askNeo4jPatient(this.patientId(), questionId).subscribe({
       next: (a) => {
         this.answer.set(a);
@@ -331,6 +363,49 @@ export class MultiMillionPatientDetails implements OnInit {
         this.asking.set(false);
       },
     });
+  }
+
+  pickRating(rating: 'up' | 'down'): void {
+    if (!this.feedbackDone()) {
+      this.feedbackRating.set(rating);
+    }
+  }
+
+  sendFeedback(): void {
+    const a = this.agentAnswer();
+    const rating = this.feedbackRating();
+    if (!a || !a.answer_id || !rating || this.feedbackDone() || this.feedbackSaving()) {
+      return;
+    }
+    const body: AnswerFeedbackRequest = {
+      answer_id: a.answer_id,
+      patient_id: this.patientId(),
+      question: a.question,
+      answer: a.answer,
+      rating,
+      comment: this.feedbackComment().trim() || undefined,
+      prompt_versions: a.prompt_versions ?? null,
+    };
+    this.feedbackSaving.set(true);
+    this.feedbackError.set(null);
+    this.svc.submitAnswerFeedback(body).subscribe({
+      next: () => {
+        this.feedbackSaving.set(false);
+        this.feedbackDone.set(true);
+      },
+      error: () => {
+        this.feedbackSaving.set(false);
+        this.feedbackError.set('Could not save feedback. Please try again.');
+      },
+    });
+  }
+
+  private resetFeedback(): void {
+    this.feedbackRating.set(null);
+    this.feedbackComment.set('');
+    this.feedbackSaving.set(false);
+    this.feedbackDone.set(false);
+    this.feedbackError.set(null);
   }
 
   ngOnInit(): void {

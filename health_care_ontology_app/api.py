@@ -24,6 +24,7 @@ from routers import v2_patients_search
 from routers import v2_neo4j_patients_search
 from routers import v2_neo4j_schema
 from routers import v2_system_ollama
+from routers import v2_feedback
 
 logger = setup_logging()
 settings = get_settings()
@@ -107,6 +108,7 @@ app.include_router(v2_patients_search.router)
 app.include_router(v2_neo4j_patients_search.router)
 app.include_router(v2_neo4j_schema.router)
 app.include_router(v2_system_ollama.router)
+app.include_router(v2_feedback.router)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ from core.config import get_settings
 logger = logging.getLogger("healthcare_ontology.agent")
 
 
+from core.metrics_llm import llm_timer, record_usage
 from enterprise.observability import traced
 
 def _fallback_answer(state: AgentState, *, failed: bool = False) -> str:
@@ -95,6 +96,7 @@ Results JSON:
 Answer:"""
             with llm_timer("response"):
                 raw = llm.invoke(prompt)
+            record_usage(raw, "response")
             content = getattr(raw, "content", str(raw)).strip()
             if content:
                 answer = content

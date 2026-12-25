@@ -73,11 +73,14 @@ def agent_ask(patient_id: str, body: dict):
 @router.post("/neo4j/patients/{patient_id}/agent-v2-ask")
 def agent_v2_ask(patient_id: str, body: dict):
     """Free-text question answered by the v2 agent: tool choice, Neo4j schema, answer check."""
+    from core.metrics_llm import record_guardrail
     from services import patient_agent_v2
 
     question = str(body.get("question", "")).strip()
     if not question or len(question) > 500:
+        record_guardrail("input", "block")
         raise HTTPException(status_code=422, detail="question must be 1 to 500 characters")
+    record_guardrail("input", "pass")
     try:
         return patient_agent_v2.ask_patient_agent_v2(patient_id, question)
     except Exception as exc:

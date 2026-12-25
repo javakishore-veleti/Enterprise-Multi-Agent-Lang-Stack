@@ -724,6 +724,35 @@ sequenceDiagram
     N4-->>C: ontology hits + document sections
 ```
 
+## AI Ops in this codebase
+
+AI Ops here means running the LLM parts of the app with the same visibility as any other service: traces, token counts, guardrail decisions, answer checks, quality evals, dashboards, alerts, feedback, and a record of which prompt produced each answer. The telemetry is optional and turned on with environment settings.
+
+| Area | What is in place | Where to look |
+|---|---|---|
+| Traces and spans | Spans for each LangGraph node, each patient agent v2 step (plan, act, answer, check), and each Neo4j call (node label only, no values). LLM calls are traced by OpenInference, so each call shows its model, latency and token counts in Phoenix. | `enterprise/observability.py`, `agents/nodes/*.py`, `services/patient_agent_v2.py` |
+| Token counts | Input and output tokens per component (plan, answer, check, planner, response) are counted from the model response. Cost is not shown because the models run locally. | `core/metrics_llm.py` (`healthcare_llm_tokens_total`) |
+| Guardrails | Input checks block empty or over-long questions. Output checks flag an answer that names another patient. The multi-agent route checks both input and output. Each decision is counted. | `enterprise/guardrails.py`, `routers/agent.py`, `healthcare_guardrail_events_total` |
+| Answer checks | Every patient answer is checked against the records it was drawn from. Unsupported answers are replaced and counted. | `services/patient_agent_v2.py`, `healthcare_agent_checks_total` |
+| Quality evals | A fixed question set scores the patient agent. The latest pass rate per agent is stored and exported as a gauge, so Grafana can show it. | `scripts/eval_patient_agent.py --post`, `healthcare_eval_pass_rate` |
+| Metrics | Step counts per tool, LLM call time per component, run time per agent, LLM errors, token totals, guardrail events, check outcomes, eval pass rate. Exposed as Prometheus text. | `GET /metrics/prometheus` |
+| Dashboards | A Grafana dashboard with five rows: agent traffic, LLM calls, tokens, guardrails, and answer quality. | `my-local-dev-containers/CICD/Local/Observability/LLM-Ops/` |
+| Alerts | Four Prometheus rules: LLM error rate, guardrail block spikes, unsupported-answer share, and the API target being down. | `LLM-Ops/prometheus/alerts.yml` |
+| Feedback and datasets | Helpful or not helpful on each patient answer, with an optional comment. Thumbs-up answers can be exported as candidate eval cases for human review. | `POST /v2/feedback`, `GET /v2/feedback/export`, and the buttons on the patient details page |
+| Prompt versions | Each prompt builder is hashed, and each answer records the four hashes. Feedback and spans carry them, so a change in answer quality can be traced to a change in prompt. | `prompt_versions()` in `services/patient_agent_v2.py`, `GET /v2/feedback/summary` |
+
+### How to turn it on
+
+1. Start the containers: `npm run local:containers:llm-ops:all:start` in `my-local-dev-containers`. Phoenix is on port 6006, Prometheus on 9091, and Grafana on 3000.
+2. Set the telemetry variables in `health_care_ontology_app/.env`: `OTEL_ENABLED=true`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:6006/v1/traces`, `OTEL_SERVICE_NAME=healthcare-ontology-api`, and `OTEL_METRICS_ENABLED=true`.
+3. Restart the API. Prometheus scrapes `http://host.docker.internal:8000/metrics/prometheus`.
+4. Run the eval and send the result to the API with `../.venv/bin/python scripts/eval_patient_agent.py --post`.
+
+### What was built and what is still open
+
+- Built: the telemetry above, the dashboard, the alert rules, the feedback store and buttons, the eval store and gauge, prompt versions, and offline tests for each (275 backend tests pass).
+- Still to do: the Grafana dashboard file is in place, but Grafana's file provisioning has an older provisioned copy of the dashboard that the API cannot remove. Resetting Grafana's data volume clears it. Feedback is stored locally, so it is not yet reviewed in a dashboard. Live checks of the feedback endpoint and the eval push have not been run against a running API.
+
 ## Further reading
 
 - [`health_care_ontology_app/readme.md`](health_care_ontology_app/readme.md) — application setup and API notes

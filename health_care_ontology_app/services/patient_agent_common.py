@@ -32,17 +32,22 @@ def _default_json(prompt: str) -> dict:
     from langchain_ollama import ChatOllama
 
     from core.config import get_settings
+    from core.metrics_llm import record_usage
 
-    raw = ChatOllama(model=get_settings()["ollama_model"], temperature=0, format="json").invoke(prompt).content
-    return json.loads(raw)
+    msg = ChatOllama(model=get_settings()["ollama_model"], temperature=0, format="json").invoke(prompt)
+    record_usage(msg)
+    return json.loads(msg.content)
 
 
 def _default_text(prompt: str) -> str:
     from langchain_ollama import ChatOllama
 
     from core.config import get_settings
+    from core.metrics_llm import record_usage
 
-    return str(ChatOllama(model=get_settings()["ollama_model"], temperature=0).invoke(prompt).content)
+    msg = ChatOllama(model=get_settings()["ollama_model"], temperature=0).invoke(prompt)
+    record_usage(msg)
+    return str(msg.content)
 
 
 def _default_embed(text: str) -> list[float] | None:

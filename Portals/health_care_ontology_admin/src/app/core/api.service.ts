@@ -36,6 +36,7 @@ import {
   GenerationRequest,
   OllamaInstallJob,
   OllamaStatus,
+  AnswerFeedbackRequest,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -187,6 +188,11 @@ export class ApiService {
   }
 
   /** Free-text question answered by the v2 agent: the model picks tools, the schema comes from Neo4j, and the answer is checked. */
+  /** Saves a thumbs up or down (and an optional comment) for one agent answer. */
+  submitAnswerFeedback(body: AnswerFeedbackRequest): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(this.url('/v2/feedback'), body, this.options());
+  }
+
   askPatientAgentV2(patientId: string, question: string): Observable<PatientAgentAnswer> {
     return this.http.post<PatientAgentAnswer>(
       this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/agent-v2-ask`),

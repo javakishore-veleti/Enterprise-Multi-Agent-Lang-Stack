@@ -17,14 +17,17 @@ and the model never chooses which patient is read.
 
 from __future__ import annotations
 
+import hashlib
+import inspect
 import json
 import re
 import time
+import uuid
 from typing import Any, Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from core.metrics_llm import llm_timer, record_check, record_step
+from core.metrics_llm import agent_run_timer, llm_timer, record_check, record_guardrail, record_step
 from enterprise.observability import trace_span, traced
 from services import patient_agent_common as common
 
@@ -357,7 +360,38 @@ def _rows_from(observations: list[dict]) -> list[dict]:
     return []
 
 
+PATIENT_ID_IN_TEXT = re.compile(r"\bP\d{10,}\b")
+
+
+def output_verdict(answer: str, patient_id: str) -> str:
+    """flag when the answer names a patient ID other than the one in the URL. The answer is kept."""
+    others = {m for m in PATIENT_ID_IN_TEXT.findall(answer or "") if m != patient_id.strip()}
+    return "flag" if others else "pass"
+
+
 def ask_patient_agent_v2(
+    patient_id: str,
+    question: str,
+    *,
+    schema: dict | None = None,
+    generate_json: Callable[[str], dict] | None = None,
+    answer_text: Callable[[str], str] | None = None,
+    run_query: Callable[[str, dict], list[dict]] | None = None,
+    embed: Callable[[str], list[float] | None] | None = None,
+) -> dict:
+    """Run the v2 agent for one patient, timed, with an output check. The answer is never changed by the check."""
+    with agent_run_timer("patient_v2"):
+        out = _ask_patient_agent_v2_impl(
+            patient_id, question, schema=schema, generate_json=generate_json,
+            answer_text=answer_text, run_query=run_query, embed=embed,
+        )
+    verdict = output_verdict(out.get("answer", ""), patient_id)
+    record_guardrail("output", verdict)
+    out["guardrail"] = {"output": verdict}
+    return out
+
+
+def _ask_patient_agent_v2_impl(
     patient_id: str,
     question: str,
     *,
@@ -383,7 +417,12 @@ def ask_patient_agent_v2(
     observations = final.get("observations", [])
     run_cyphers = [o for o in observations if o.get("tool") == "run_cypher"]
     last_cypher = (run_cyphers[-1].get("result") or {}).get("cypher") if run_cyphers else None
+    versions = prompt_versions()
+    answer_id = uuid.uuid4().hex
+    _tag_span(answer_id, versions)
     return {
+        "answer_id": answer_id,
+        "prompt_versions": versions,
         "question": question.strip(),
         "answer": final.get("answer", ""),
         "draft_answer": final.get("draft_answer"),
@@ -399,3 +438,32 @@ def ask_patient_agent_v2(
         "trace": final.get("trace", []),
         "rejected": any("error" in (o.get("result") or {}) for o in run_cyphers),
     }
+
+
+# Prompt versions: a short hash of each prompt builder's source. Changing a prompt changes its version,
+# so feedback can be grouped by the prompt text that produced the answer.
+PROMPT_BUILDERS = {
+    "plan": _planner_prompt,
+    "cypher": _cypher_prompt,
+    "answer": _answer_prompt,
+    "check": _check_prompt,
+}
+
+
+def prompt_versions() -> dict[str, str]:
+    return {
+        key: hashlib.sha256(inspect.getsource(fn).encode("utf-8")).hexdigest()[:10]
+        for key, fn in PROMPT_BUILDERS.items()
+    }
+
+
+PROMPT_VERSIONS = prompt_versions()
+
+
+def _tag_span(answer_id: str, versions: dict[str, str]) -> None:
+    from core.metrics_llm import set_span_attr
+
+    set_span_attr("answer.id", answer_id)
+    for key, value in versions.items():
+        set_span_attr(f"prompt.version.{key}", value)
+

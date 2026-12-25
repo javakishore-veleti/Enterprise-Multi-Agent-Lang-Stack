@@ -44,7 +44,7 @@ Return ONLY valid JSON (no markdown):
 )
 
 
-from core.metrics_llm import llm_timer
+from core.metrics_llm import llm_timer, record_usage
 from enterprise.observability import traced
 
 def _heuristic_plan(question: str) -> dict[str, Any]:
@@ -120,6 +120,7 @@ def planner_node(state: AgentState) -> dict[str, Any]:
             raw = llm.invoke(
                 _PLANNER_PROMPT.format(question=question, memory_context=memory_context or "(none)")
             )
+        record_usage(raw, "planner")
         content = getattr(raw, "content", str(raw))
         planned = _parse_json(content)
     except Exception as exc:
