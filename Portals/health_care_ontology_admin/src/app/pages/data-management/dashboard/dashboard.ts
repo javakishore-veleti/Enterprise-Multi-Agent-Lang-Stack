@@ -242,6 +242,14 @@ const POLL_MS = 2000;
             </thead>
             <tbody>
               <tr>
+                <td><strong>0 Input check</strong></td>
+                <td>Deterministic. Rules on the text; no model.</td>
+                <td>The question as typed.</td>
+                <td>Accepts a question (a question mark, a question word such as what or which, or a request word such as tell, list or summarise). Anything else, such as Great, gets a request for a question, and no step runs.</td>
+                <td>Accepted question, or a reply asking for one.</td>
+                <td>None.</td>
+              </tr>
+              <tr>
                 <td><strong>1 Read record</strong></td>
                 <td>Deterministic. One fixed Cypher query; no model.</td>
                 <td>Patient ID from the page URL.</td>
@@ -253,7 +261,7 @@ const POLL_MS = 2000;
                 <td><strong>2 Plan</strong></td>
                 <td>Agentic. The LLM chat model chooses the next step (JSON output), within a limit of four steps.</td>
                 <td>The question, the schema read from Neo4j, and the results so far.</td>
-                <td>The model names one tool and its arguments. An unknown tool, or a repeat of an earlier call, ends the loop. At most four steps.</td>
+                <td>The model names one tool and its arguments. An unknown tool, a repeat of an earlier call, or a diagnosis search term that is not in the question ends the loop. At most four steps.</td>
                 <td>Tool name and arguments.</td>
                 <td>None. The model sees the prompt only, not the database.</td>
               </tr>
@@ -315,7 +323,7 @@ const POLL_MS = 2000;
         <ul class="agents-notes">
           <li><strong>Multi-agent route</strong> (<code>agents/graph.py</code>, version 1): planner, ontology, query, validation, human gate, execution, response. Validation can send the query back to the query step for another try. The human gate pauses the graph until a person approves or rejects the query, then the run resumes. Failed or rejected runs end at their own finish nodes.</li>
           <li><strong>Patient question agent v1</strong> (<code>services/patient_agent.py</code>): ground, generate, validate, execute, answer. Validation can send the query back to generate, up to three attempts.</li>
-          <li><strong>Patient question agent v2</strong> (<code>services/patient_agent_v2.py</code>): plan, act, answer, check. Plan and act repeat, up to four steps, then the answer is drafted and checked.</li>
+          <li><strong>Patient question agent v2</strong> (<code>services/patient_agent_v2.py</code>): input check, plan, act, answer, check. Plan and act repeat, up to four steps, then the answer is drafted and checked.</li>
           <li><strong>Why LangGraph:</strong> each step returns only what it changes, the routing is explicit, the retry and loop paths are visible in the code, and the human pause is built in.</li>
           <li><strong>Where its state lives:</strong> the human gate's checkpoint is in memory (MemorySaver), so paused runs are lost on restart. The patient agents keep their state only during one request.</li>
         </ul>

@@ -95,7 +95,7 @@ import {
             <p class="answer__question">{{ g.question }}</p>
             <p class="answer__text">{{ g.answer }}</p>
             <p class="answer__meta">
-              @if (g.rejected) { The agent could not write a safe query. } @else { Agent steps: {{ g.attempts }} }
+              @if (g.input_rejected) { Not a question, so no steps ran. } @else if (g.rejected) { The agent could not write a safe query. } @else { Agent steps: {{ g.attempts }} }
               @if (g.supported === true) { · Checked against the records }
               @if (g.supported === false) { · The check could not confirm this answer }
             </p>
@@ -143,7 +143,7 @@ import {
 
       <details class="card card--blue how">
         <summary class="card-title">How the agent works</summary>
-        <p class="card-subtitle">Free-text questions use the v2 agent. The patient's record is read once, then the model picks one tool per step, the schema is read from Neo4j, and the answer is checked against the records before it is shown. The five steps below describe that loop. The chat model is used in steps 2, 3 (only when it writes a query), 4 and 5. The embedding model is used only by the concept search tool.</p>
+        <p class="card-subtitle">Free-text questions use the v2 agent. First, the input must be a question or a request about the patient; anything else gets a request for a question and no step runs. Then the patient's record is read once, the model picks one tool per step, the schema is read from Neo4j, and the answer is checked against the records before it is shown. The five steps below describe that loop. The chat model is used in steps 2, 3 (only when it writes a query), 4 and 5. The embedding model is used only by the concept search tool.</p>
         <ol class="flow" aria-label="Agent steps">
           <li class="flow__step flow__step--neo4j">
             <strong>1 Read the record</strong>
@@ -159,7 +159,7 @@ import {
             <span class="flow__obj"><b>Objective:</b> decide which lookup answers the question next, or that enough is known. Why: the model chooses the next lookup from the question and the facts already read, instead of following one fixed path for every question.</span>
             <span class="flow__io"><b>Input:</b> the question, the schema read from Neo4j (labels, relationships and properties), and the observations so far.</span>
             <span class="flow__io"><b>What happens (middleware Python code):</b> the LLM returns a tool name and its arguments as JSON. The choices are diagnosis lookup, concept search, run Cypher, or finish. An unknown tool, or a repeat of an earlier call, ends the loop.</span>
-            <span class="flow__io"><b>Output:</b> one tool choice, passed to step 3. The loop stops after four steps.</span>
+            <span class="flow__io"><b>Output:</b> one tool choice, passed to step 3. The loop stops after four steps. A diagnosis search term must appear in the question; a term taken from the record ends the loop.</span>
             <span class="flow__note"><b>Note:</b> the model sees only the schema and the observations, not the whole database.</span>
             <em>LLM</em>
           </li>
