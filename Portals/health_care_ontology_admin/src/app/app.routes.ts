@@ -10,6 +10,7 @@ const DATA_MANAGEMENT_NAV: SidebarItem[] = [
     children: [
       { label: 'Embeddings Sync', route: 'embeddings-sync', hint: 'Vector index for concepts' },
       { label: 'Patient Schemas', route: 'patient-schemas', hint: 'Multi-million patient Neo4j schemas' },
+      { label: 'Patient Schema', route: 'patient-schema', hint: 'Labels, properties and relationships in Neo4j' },
       { label: 'Patients Schema Neo4j queries', route: 'patient-schema-queries', hint: 'Read-only Cypher checks' },
     ],
   },
@@ -72,6 +73,12 @@ export const routes: Routes = [
         title: 'Embeddings Sync · Healthcare Ontology Admin',
         loadComponent: () =>
           import('./pages/data-management/embeddings-sync/embeddings-sync').then((m) => m.EmbeddingsSync),
+      },
+      {
+        path: 'patient-schema',
+        title: 'Patient Schema · Healthcare Ontology Admin',
+        loadComponent: () =>
+          import('./pages/data-management/patient-schema/patient-schema').then((m) => m.PatientSchema),
       },
       {
         path: 'patient-schemas',

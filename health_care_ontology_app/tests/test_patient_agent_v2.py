@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from routers import v2_neo4j_patients_search
+from services import patient_agent_common as common
 from services import patient_agent_v2 as v2
 from services import patient_eval
 
@@ -139,7 +140,7 @@ def test_run_cypher_retries_after_rejection_then_runs_the_safe_query():
         run_query=lambda c, p: ran.append((c, p)) or [{"branch": "BR-SOUTH"}],
         embed=lambda t: None,
     )
-    cypher_runs = [r for r in ran if r[0] != v2.v1.PATIENT_CONTEXT_CYPHER]
+    cypher_runs = [r for r in ran if r[0] != common.PATIENT_CONTEXT_CYPHER]
     assert len(cypher_runs) == 1 and cypher_runs[0][1] == {"patient_id": "P1"}
     assert "LIMIT" in out["cypher"]
     assert out["rows"] == [{"branch": "BR-SOUTH"}]
@@ -244,7 +245,7 @@ def test_first_step_is_always_patient_facts():
         embed=lambda t: None,
     )
     assert out["steps"][0]["tool"] == "patient_facts"
-    assert seen and seen[0] == v2.v1.PATIENT_CONTEXT_CYPHER
+    assert seen and seen[0] == common.PATIENT_CONTEXT_CYPHER
 
 
 def test_repeated_call_ends_the_loop():

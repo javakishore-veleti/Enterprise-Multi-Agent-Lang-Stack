@@ -22,6 +22,7 @@ from routers import v2_ontology_embeddings
 from routers import v2_generation
 from routers import v2_patients_search
 from routers import v2_neo4j_patients_search
+from routers import v2_neo4j_schema
 from routers import v2_system_ollama
 
 logger = setup_logging()
@@ -36,6 +37,8 @@ async def lifespan(_app: FastAPI):
     query_cache.ttl_seconds = float(settings["query_cache_ttl_seconds"])
     from core.dao.system.system_settings_dao_impl import load_system_settings_cache
     load_system_settings_cache()
+    from services.patients_data import mark_interrupted_jobs
+    mark_interrupted_jobs()
     obs = configure_observability()
     logger.info(
         "Starting %s v%s [%s] query_cache_ttl=%ss llm_rate_limit=%s/min observability=%s",
@@ -102,6 +105,7 @@ app.include_router(v2_ontology_embeddings.router)
 app.include_router(v2_generation.router)
 app.include_router(v2_patients_search.router)
 app.include_router(v2_neo4j_patients_search.router)
+app.include_router(v2_neo4j_schema.router)
 app.include_router(v2_system_ollama.router)
 
 

@@ -1,0 +1,63 @@
+"""Shared pieces for the patient agent: the Neo4j read, the concept search, the
+read-only check and the default model calls. Used by services/patient_agent_v2.py.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+CONCEPT_INDEX = "multi_million_ontology_concept_embeddings"
+CONCEPT_K = 5
+WRITE_WORDS = re.compile(r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|CALL|LOAD|FOREACH)\b", re.I)
+
+PATIENT_CONTEXT_CYPHER = """
+MATCH (p:Patient {patient_id: $patient_id})
+OPTIONAL MATCH (p)-[:AT_BRANCH]->(b:Branch)
+OPTIONAL MATCH (p)-[:HAS_DIAGNOSIS]->(d:Diagnosis)
+RETURN p.treatment AS treatment, p.department AS department, p.record_type AS record_type,
+       p.gender AS gender, p.admitted_on AS admitted_on, b.branch_code AS branch_code,
+       collect(DISTINCT {code: d.code, name: d.name}) AS diagnoses
+"""
+
+CONCEPT_CYPHER = """
+CALL db.index.vector.queryNodes($index, $k, $vector) YIELD node, score
+RETURN node.name AS name, score
+ORDER BY score DESC
+"""
+
+def _default_json(prompt: str) -> dict:
+    from langchain_ollama import ChatOllama
+
+    from core.config import get_settings
+
+    raw = ChatOllama(model=get_settings()["ollama_model"], temperature=0, format="json").invoke(prompt).content
+    return json.loads(raw)
+
+
+def _default_text(prompt: str) -> str:
+    from langchain_ollama import ChatOllama
+
+    from core.config import get_settings
+
+    return str(ChatOllama(model=get_settings()["ollama_model"], temperature=0).invoke(prompt).content)
+
+
+def _default_embed(text: str) -> list[float] | None:
+    from services.diagnosis_linker import _ollama_embed
+
+    return _ollama_embed(text)
+
+
+def _neo4j_runner(cypher: str, params: dict) -> list[dict]:
+    from neo4j import GraphDatabase
+
+    from core.config import get_settings
+
+    s = get_settings()
+    driver = GraphDatabase.driver(s["neo4j_uri"], auth=(s["neo4j_username"], s["neo4j_password"]))
+    try:
+        with driver.session(database=s["neo4j_database"]) as session:
+            return [dict(r) for r in session.run(cypher, **params)]
+    finally:
+        driver.close()

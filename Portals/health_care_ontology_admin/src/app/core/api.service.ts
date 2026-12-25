@@ -15,6 +15,7 @@ import {
   Neo4jPatientCriteria,
   Neo4jPatientDetail,
   PatientAgentAnswer,
+  PatientNeo4jSchema,
   PatientAnswer,
   PatientQuestionId,
   Neo4jPatientSearchResponse,
@@ -126,6 +127,11 @@ export class ApiService {
     return this.http.get<EmbeddingStatusV2>(this.url('/v2/embedding/status'), this.options());
   }
 
+  /** Labels, relationship types and node counts read from the live Neo4j database. */
+  neo4jSchema(): Observable<PatientNeo4jSchema> {
+    return this.http.get<PatientNeo4jSchema>(this.url('/v2/neo4j/schema'), this.options());
+  }
+
   v2EmbeddingSync(force: boolean): Observable<EmbeddingSyncV2Response> {
     const params = new HttpParams().set('force', force);
     return this.http.post<EmbeddingSyncV2Response>(this.url('/v2/embedding/sync'), null, this.options(params));
@@ -176,15 +182,6 @@ export class ApiService {
     return this.http.post<PatientAnswer>(
       this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/ask`),
       { question_id: questionId },
-      this.options(),
-    );
-  }
-
-  /** Free-text question about one patient, answered by the patient agent (LLM + Neo4j). */
-  askPatientAgent(patientId: string, question: string): Observable<PatientAgentAnswer> {
-    return this.http.post<PatientAgentAnswer>(
-      this.url(`/v2/neo4j/patients/${encodeURIComponent(patientId)}/agent-ask`),
-      { question },
       this.options(),
     );
   }

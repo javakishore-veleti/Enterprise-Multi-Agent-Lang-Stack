@@ -24,7 +24,7 @@ from typing import Any, Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from services import patient_agent as v1
+from services import patient_agent_common as common
 
 MAX_STEPS = 4
 MAX_CYPHER_ATTEMPTS = 2
@@ -105,7 +105,7 @@ def validate_cypher_v2(cypher: str, schema: dict) -> str | None:
     text = " ".join((cypher or "").split())
     if not text:
         return "The query is empty."
-    if v1.WRITE_WORDS.search(text):
+    if common.WRITE_WORDS.search(text):
         return "The query uses a write or procedure keyword. Only reads are allowed."
     if not re.match(r"^(MATCH|OPTIONAL\s+MATCH|WITH)\b", text, re.I):
         return "The query must start with MATCH."
@@ -212,7 +212,7 @@ def run_tool(tool: str, args: dict, ctx: dict) -> dict:
     pid = ctx["patient_id"]
     run_query = ctx["run_query"]
     if tool == "patient_facts":
-        return {"rows": run_query(v1.PATIENT_CONTEXT_CYPHER, {"patient_id": pid})}
+        return {"rows": run_query(common.PATIENT_CONTEXT_CYPHER, {"patient_id": pid})}
     if tool == "diagnosis_lookup":
         term = str(args.get("term", "")).strip()
         if not term:
@@ -222,7 +222,7 @@ def run_tool(tool: str, args: dict, ctx: dict) -> dict:
         vector = ctx["embed"](ctx["question"])
         if not vector:
             return {"error": "embedding unavailable"}
-        return {"rows": run_query(v1.CONCEPT_CYPHER, {"index": v1.CONCEPT_INDEX, "k": v1.CONCEPT_K, "vector": vector})}
+        return {"rows": run_query(common.CONCEPT_CYPHER, {"index": common.CONCEPT_INDEX, "k": common.CONCEPT_K, "vector": vector})}
     if tool == "run_cypher":
         hint = str(args.get("hint", "")).strip()
         last_error: str | None = None
@@ -350,12 +350,12 @@ def ask_patient_agent_v2(
     embed: Callable[[str], list[float] | None] | None = None,
 ) -> dict:
     """Run the v2 agent for one patient. Returns the answer, the steps, the query and the rows."""
-    query_fn = run_query or v1._neo4j_runner
+    query_fn = run_query or common._neo4j_runner
     graph = build_patient_agent_v2(
-        generate_json=generate_json or v1._default_json,
-        answer_text=answer_text or v1._default_text,
+        generate_json=generate_json or common._default_json,
+        answer_text=answer_text or common._default_text,
         run_query=query_fn,
-        embed=embed or v1._default_embed,
+        embed=embed or common._default_embed,
     )
     state_schema = schema if schema is not None else load_schema(query_fn)
     final = graph.invoke({

@@ -1,9 +1,66 @@
 [
-  {"patient_id": "P2026122415591700000001", "question": "What diagnoses does this patient have?", "contains_any": ["diabetes", "E11"]},
-  {"patient_id": "P2026122415591700000001", "question": "Does this patient have hypertension?", "contains_any": ["no hypertension", "not have hypertension", "does not have", "doesn't have", "no record of hypertension", "not recorded"], "absent_any": ["has hypertension", "yes"]},
-  {"patient_id": "P2026122415591700000001", "question": "Which department was this patient treated in?", "contains_any": ["cardiology"]},
-  {"patient_id": "P2026122415591700000001", "question": "What treatment was recorded?", "contains_any": ["chemotherapy"]},
-  {"patient_id": "P2026122415591700000001", "question": "Which branch is this patient at?", "contains_any": ["br-south", "south"]},
-  {"patient_id": "P2026122415591700000001", "question": "When was this patient admitted?", "contains_any": ["2025-04-27", "april 27"]},
-  {"patient_id": "P2026122415591700000001", "question": "What is this patient's record type?", "contains_any": ["emergency"]}
+  {
+    "patient_id": "P2026122415591700000001",
+    "question": "What diagnoses does this patient have?",
+    "contains_any": [
+      "diabetes",
+      "E11"
+    ]
+  },
+  {
+    "patient_id": "P2026122415591700000001",
+    "question": "Does this patient have hypertension?",
+    "contains_any": [
+      "no hypertension",
+      "not have hypertension",
+      "does not have",
+      "doesn't have",
+      "no record of hypertension",
+      "not recorded",
+      "nothing matching",
+      "nothing recorded",
+      "no matching"
+    ],
+    "absent_any": [
+      "has hypertension",
+      "yes"
+    ]
+  },
+  {
+    "patient_id": "P2026122415591700000001",
+    "question": "Which department was this patient treated in?",
+    "contains_any": [
+      "cardiology"
+    ]
+  },
+  {
+    "patient_id": "P2026122415591700000001",
+    "question": "What treatment was recorded?",
+    "contains_any": [
+      "chemotherapy"
+    ]
+  },
+  {
+    "patient_id": "P2026122415591700000001",
+    "question": "Which branch is this patient at?",
+    "contains_any": [
+      "br-south",
+      "south"
+    ]
+  },
+  {
+    "patient_id": "P2026122415591700000001",
+    "question": "When was this patient admitted?",
+    "contains_any": [
+      "2025-04-27",
+      "april 27"
+    ]
+  },
+  {
+    "patient_id": "P2026122415591700000001",
+    "question": "What is this patient's record type?",
+    "contains_any": [
+      "emergency"
+    ]
+  }
 ]

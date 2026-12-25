@@ -7,7 +7,8 @@ Design notes and sequence diagrams for the healthcare ontology platform. Each nu
 - [01 OWL Neo4j embeddings](01-OWL-Neo4J-Embeddings/README.md): sequence diagram for `POST /embedding/sync`.
 - [02 Neo4J graph load](02-Neo4J-Graph-Load/README.md): sequence diagram for `POST /neo4j/load`.
 - [03 Patient batch populate](03-Patient-Batch-Populate/README.md): sequence diagram for loading staged patient batches into Neo4j under `/v2`.
-- [04 Patient question agent](04-Patient-Question-Agent/README.md): how the free-text question agent on the patient details page grounds, generates, validates, executes and answers. Text design, no diagram yet.
+- [04 Patient question agent](04-Patient-Question-Agent/README.md): how the free-text question agent on the patient details page works (v2: tool loop, schema read from Neo4j, answer check), and its question set. Text design, no diagram yet.
+- [05 Ollama models and system settings](05-Ollama-Models-And-System-Settings/README.md): install check and install test for the Ollama models, the settings store, the DAO layer, and the Dashboard page.
 
 ## Sequence diagrams
 

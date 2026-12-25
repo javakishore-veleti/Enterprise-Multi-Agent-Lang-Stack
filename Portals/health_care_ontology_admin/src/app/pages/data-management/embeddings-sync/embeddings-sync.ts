@@ -1,8 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ApiService } from '../../../core/api.service';
-import { SyncMode, SyncRun, SyncRunResponse } from '../../../core/models';
+import { EmbeddingStatusV2, EmbeddingSyncV2Response, SyncMode, SyncRun, SyncRunResponse } from '../../../core/models';
 import { SyncStatusBadge } from '../../../shared/sync-status-badge';
 
 type BannerKind = 'info' | 'success' | 'warning' | 'danger';
@@ -165,8 +166,47 @@ interface Banner {
         }
       </section>
     </div>
+
+    <section class="card card--blue mc-index" aria-labelledby="mc-title">
+      <h2 id="mc-title" class="card-title">Multi-million concept index</h2>
+      <p class="card-subtitle">
+        Embeds the concepts from the multi-million OWL file into the vector index that the patient agent's concept search uses.
+        The sync runs in the middleware (POST /v2/embedding/sync).
+      </p>
+      @if (mcStatus(); as s) {
+        <dl class="mc-facts">
+          <dt>Concepts in OWL</dt><dd>{{ s.concept_count }}</dd>
+          <dt>Embedded</dt><dd>{{ s.embedded_count }} of {{ s.concept_count }}</dd>
+          <dt>Vector index</dt><dd><code>{{ s.vector_index }}</code></dd>
+        </dl>
+        <p class="card-subtitle">{{ mcComplete() ? 'All concepts are embedded.' : 'Not all concepts are embedded yet.' }}</p>
+      }
+      <div class="mc-actions">
+        <button class="btn btn--primary" type="button" (click)="syncMc()" [disabled]="mcSyncing()">Sync multi-million concepts</button>
+        <button class="btn btn--outline" type="button" (click)="loadMcStatus()" [disabled]="mcSyncing()">Refresh</button>
+      </div>
+      @if (mcSyncing()) {
+        <p class="card-subtitle" aria-live="polite">Syncing. Ollama embeds each concept that has no vector yet.</p>
+      }
+      @if (mcStillRunning()) {
+        <p class="card-subtitle" aria-live="polite">Still running after 60 seconds. Press Refresh to see the count so far.</p>
+      }
+      @if (mcResult(); as r) {
+        <p class="mc-result" aria-live="polite">
+          Last sync: {{ r.status }}. Processed {{ r.processed }}, failed {{ r.failed }}, skipped {{ r.skipped }} in {{ r.duration_seconds }} s.
+        </p>
+      }
+      @if (mcError(); as e) {
+        <div class="banner banner--warning" role="alert">{{ e }}</div>
+      }
+    </section>
   `,
   styles: `
+    .mc-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 8px; }
+    .mc-facts dt { color: #4b6360; }
+    .mc-facts dd { margin: 0; }
+    .mc-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+    .mc-result { margin: 0; }
     .layout { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 20px; align-items: start; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .run { display: flex; flex-direction: column; gap: 16px; }
@@ -207,11 +247,25 @@ export class EmbeddingsSync implements OnInit {
   readonly logError = signal<string | null>(null);
   readonly banner = signal<Banner | null>(null);
 
+  readonly mcStatus = signal<EmbeddingStatusV2 | null>(null);
+  readonly mcSyncing = signal(false);
+  readonly mcStillRunning = signal(false);
+  readonly mcResult = signal<EmbeddingSyncV2Response | null>(null);
+  readonly mcError = signal<string | null>(null);
+  readonly mcComplete = computed(() => {
+    const s = this.mcStatus();
+    return !!s && s.concept_count > 0 && s.embedded_count >= s.concept_count;
+  });
+  private readonly destroyRef = inject(DestroyRef);
+  private mcPoll: ReturnType<typeof setInterval> | null = null;
+
   readonly lastRun = computed(() => this.runs()[0] ?? null);
   readonly successfulRuns = computed(() => this.runs().filter((r) => r.status === 'success').length);
   readonly totalProcessed = computed(() => this.runs().reduce((sum, r) => sum + r.processed, 0));
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.stopMcPoll());
+    this.loadMcStatus();
     this.loadLog();
   }
 
@@ -284,5 +338,53 @@ export class EmbeddingsSync implements OnInit {
       title: 'Sync completed with errors',
       text: `${counts} Some concepts could not be embedded. Check the API log for details.`,
     };
+  }
+  loadMcStatus(): void {
+    this.svc
+      .v2EmbeddingStatus()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (st) => this.mcStatus.set(st),
+        error: (e) => this.mcError.set(ApiService.errorMessage(e, this.svc.baseUrl)),
+      });
+  }
+
+  /** Runs the sync and refreshes the count every 5 seconds; flags "still running" after 60 seconds. */
+  syncMc(force = false): void {
+    this.mcSyncing.set(true);
+    this.mcResult.set(null);
+    this.mcError.set(null);
+    this.mcStillRunning.set(false);
+    const started = Date.now();
+    this.stopMcPoll();
+    this.mcPoll = setInterval(() => {
+      this.loadMcStatus();
+      if (Date.now() - started > 60000) {
+        this.mcStillRunning.set(true);
+      }
+    }, 5000);
+    this.svc
+      .v2EmbeddingSync(force)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => this.finishMc(r, null),
+        error: (e) => this.finishMc(null, ApiService.errorMessage(e, this.svc.baseUrl)),
+      });
+  }
+
+  private finishMc(result: EmbeddingSyncV2Response | null, error: string | null): void {
+    this.stopMcPoll();
+    this.mcSyncing.set(false);
+    this.mcStillRunning.set(false);
+    this.mcResult.set(result);
+    this.mcError.set(error);
+    this.loadMcStatus();
+  }
+
+  private stopMcPoll(): void {
+    if (this.mcPoll !== null) {
+      clearInterval(this.mcPoll);
+      this.mcPoll = null;
+    }
   }
 }

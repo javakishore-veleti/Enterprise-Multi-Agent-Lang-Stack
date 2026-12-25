@@ -14,7 +14,7 @@ Run everything from `health_care_ontology_app/` unless noted.
 # Install (root .venv already exists; Python 3.13 per README/pyproject, Dockerfile uses 3.11)
 uv pip install -r requirements.txt        # or: pip install -r requirements.txt
 
-# Tests (62 tests, run offline: no Ollama or Neo4j needed)
+# Tests (run offline: no Ollama or Neo4j needed)
 python -m pytest -q
 python -m pytest tests/test_api.py -q                       # one file
 python -m pytest tests/test_shacl_validation.py::test_validator_health -q   # one test
@@ -50,13 +50,21 @@ The app directory is the import root: modules import each other as top-level pac
 
 `POST /embedding/sync` appends each run (success or failure) to `data/embedding_sync_log.json` (path overridable with `EMBEDDING_SYNC_LOG_PATH`; gitignored). `GET /embedding/sync/log?limit=` returns runs newest first. The store lives in `services/embedding_sync_log.py`. The Angular console's Data Management > Embeddings Sync page reads it.
 
+## Ollama models and install test
+
+`services/ollama_install.py` checks and installs the Ollama models. `routers/v2_system_ollama.py` exposes `/v2/system/ollama/{status,install,self-test,jobs/{id}}`. Target selection is `OLLAMA_DEPLOYMENT` (`local` default, `each_node`, `dedicated_server`) with `OLLAMA_LOCAL_URL`, `OLLAMA_NODE_URLS`, `OLLAMA_SERVER_URL`. The install test pulls `OLLAMA_TEST_MODEL` (default `qwen2.5:0.5b`) only if missing, sends one prompt, and removes it only if the test pulled it. Design: `Docs/Design/05-Ollama-Models-And-System-Settings`.
+
+## Runtime system settings and DAO layer
+
+Runtime settings are in `ephemeral_data/system_runtime_data/` (contents gitignored; `.gitkeep` committed). `SYSTEM_SETTINGS_STORE` is `json` (default, `system_settings.json`) or `db` (SQLite). The store is loaded into memory at startup by `load_system_settings_cache()` in the API lifespan; writes update the cache and then persist. Data access goes through `core/dao/`: the `SystemSettingsDao` interface and its singleton implementation under `core/dao/system/`, looked up with `get_dao(...)` from `core/dao/objects_factory.py`. DAO methods take one `AppReqCtx` (`common/dtos/app_dtos.py`), which carries `req` and `resp`, each with a `ctxData` dict.
+
 ## Angular admin console
 
 `Portals/health_care_ontology_admin/` (Angular 22, SCSS). Top menu: Dashboard, Data Management. Data Management shows a left sidebar with Embeddings Sync; that page runs syncs (incremental or full) and shows the run history on the right. API base URL is set by the `API_BASE_URL` token in `src/app/core/api.tokens.ts`; CORS origins come from `CORS_ORIGINS` (default localhost:4200).
 
 ## Architecture (big picture)
 
-**Entry and wiring.** `api.py` loads `.env`, builds the FastAPI app with a `lifespan` that sets the query-cache TTL and configures observability, and mounts 13 routers from `routers/`. Settings come from one dict returned by `core/config.py:get_settings()` (cached). Add new env-driven settings there, not as scattered `os.getenv` calls. `core/dependencies.py` holds the `lru_cache` singletons for the heavy objects (`HealthcareOntology`, the SPARQL/Cypher generators, the embedding service, the SHACL validator). Routers get them from there.
+**Entry and wiring.** `api.py` loads `.env`, builds the FastAPI app with a `lifespan` that sets the query-cache TTL and configures observability, and mounts the routers in `routers/`. Settings come from one dict returned by `core/config.py:get_settings()` (cached). Add new env-driven settings there, not as scattered `os.getenv` calls. `core/dependencies.py` holds the `lru_cache` singletons for the heavy objects (`HealthcareOntology`, the SPARQL/Cypher generators, the embedding service, the SHACL validator). Routers get them from there.
 
 **Ontology is the data source.** `healthcare_ontology.owl` is loaded by Owlready2 in `services/load_ontology.py` (`HealthcareOntology`). SPARQL runs through RDFLib. `HealthcareOntology.save()` writes the OWL file back, so treat that file as data that code can mutate. `services/neo4j_exporter.py` and `services/sparql_to_cypher.py` project the same data into Neo4j.
 

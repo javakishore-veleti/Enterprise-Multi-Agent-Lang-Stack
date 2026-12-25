@@ -8,11 +8,11 @@ which they are moved to the archive location.
 
 from __future__ import annotations
 
-import copy
 import json
 import os
 import re
 import shutil
+import tempfile
 import threading
 import uuid
 from abc import ABC, abstractmethod
@@ -410,8 +410,59 @@ def list_batches(
 # Populate jobs
 # ---------------------------------------------------------------------------
 
-_JOBS: dict[str, dict] = {}
 _JOBS_LOCK = threading.Lock()
+_JOBS_DIR = Path(get_settings()["populate_jobs_dir"])
+_JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+INTERRUPTED_MESSAGE = "interrupted by restart"
+
+
+def _job_path(job_id: str) -> Path | None:
+    """Path of a job's file, or None for an id that cannot be a job (keeps paths inside the jobs folder)."""
+    return _JOBS_DIR / f"{job_id}.json" if _JOB_ID_RE.match(job_id or "") else None
+
+
+def _write_job(job: dict) -> None:
+    """Write one job atomically (temp file + os.replace), like the settings store."""
+    _JOBS_DIR.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=_JOBS_DIR, prefix=".job.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(job, fh, indent=2)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, _job_path(job["job_id"]))
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def _read_job_file(job_id: str) -> dict | None:
+    path = _job_path(job_id)
+    if path is None or not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def mark_interrupted_jobs() -> int:
+    """Call at startup: jobs still queued or running were cut off by a restart. Mark them failed."""
+    if not _JOBS_DIR.exists():
+        return 0
+    marked = 0
+    with _JOBS_LOCK:
+        for path in _JOBS_DIR.glob("*.json"):
+            job = _read_job_file(path.stem)
+            if not job or job.get("status") not in ("queued", "running"):
+                continue
+            for item in job["items"]:
+                if item["status"] in ("queued", "running"):
+                    item["status"] = "failed"
+                    item["message"] = INTERRUPTED_MESSAGE
+            job["status"] = "failed"
+            job["updated_at"] = datetime.now(timezone.utc).isoformat()
+            _write_job(job)
+            marked += 1
+    return marked
 
 
 def _redact(text: str) -> str:
@@ -424,33 +475,38 @@ def _redact(text: str) -> str:
     return text
 
 
-def _snapshot(job: dict) -> dict:
-    return copy.deepcopy(job)
-
-
 def get_job(job_id: str) -> dict | None:
     with _JOBS_LOCK:
-        job = _JOBS.get(job_id)
-        return _snapshot(job) if job else None
+        return _read_job_file(job_id)
+
+
+def _update_job(job_id: str, change: Any) -> None:
+    """Read the job file, apply change(job), stamp updated_at and write it back."""
+    with _JOBS_LOCK:
+        job = _read_job_file(job_id)
+        if job is None:
+            raise KeyError(job_id)
+        change(job)
+        job["updated_at"] = datetime.now(timezone.utc).isoformat()
+        _write_job(job)
 
 
 def _set_item(job_id: str, index: int, **fields: Any) -> None:
-    with _JOBS_LOCK:
-        job = _JOBS[job_id]
+    def change(job: dict) -> None:
         job["items"][index].update(fields)
-        job["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+    _update_job(job_id, change)
 
 
 def _set_job_status(job_id: str, status: str) -> None:
-    with _JOBS_LOCK:
-        job = _JOBS[job_id]
+    def change(job: dict) -> None:
         job["status"] = status
-        job["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+    _update_job(job_id, change)
 
 
 def _finalize(job_id: str) -> None:
-    with _JOBS_LOCK:
-        job = _JOBS[job_id]
+    def change(job: dict) -> None:
         states = [i["status"] for i in job["items"]]
         if all(s == "ingested" for s in states):
             job["status"] = "completed"
@@ -458,7 +514,8 @@ def _finalize(job_id: str) -> None:
             job["status"] = "failed"
         else:
             job["status"] = "completed_with_errors"
-        job["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+    _update_job(job_id, change)
 
 
 def _run_job(job_id: str, location: str, folders: list[str]) -> None:
@@ -505,7 +562,7 @@ def start_populate_job(folders: list[str], location: str | None = None) -> dict:
         "items": [{"folder": f, "status": "queued", "message": None} for f in folders],
     }
     with _JOBS_LOCK:
-        _JOBS[job_id] = job
+        _write_job(job)
     thread = threading.Thread(
         target=_run_job, args=(job_id, location, list(folders)),
         name=f"populate-{job_id[:8]}", daemon=True,

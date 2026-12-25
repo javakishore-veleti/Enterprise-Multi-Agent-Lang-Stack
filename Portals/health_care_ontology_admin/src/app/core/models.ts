@@ -185,6 +185,13 @@ export interface EmbeddingStatusV2 {
   embedded_count: number;
 }
 
+/** Response of GET /v2/neo4j/schema: labels with their properties, relationship types, and node counts. */
+export interface PatientNeo4jSchema {
+  labels: Record<string, string[]>;
+  relationships: string[];
+  counts: Record<string, number>;
+}
+
 /** Response of POST /v2/embedding/sync. */
 export interface EmbeddingSyncV2Response {
   status: string;
