@@ -126,56 +126,55 @@ import {
 
       <details class="card card--blue how">
         <summary class="card-title">How the agent works</summary>
-        <p class="card-subtitle">Free-text questions use the v2 agent. The model picks one tool per step, the schema is read from Neo4j, and the answer is checked against the records before it is shown. The five steps below show how each step works. Only steps 2 and 5 use the LLM.</p>
+        <p class="card-subtitle">Free-text questions use the v2 agent. The patient's record is read once, then the model picks one tool per step, the schema is read from Neo4j, and the answer is checked against the records before it is shown. The five steps below describe that loop. The chat model is used in steps 2, 3 (only when it writes a query), 4 and 5. The embedding model is used only by the concept search tool.</p>
         <ol class="flow" aria-label="Agent steps">
           <li class="flow__step flow__step--neo4j">
-            <strong>1 Ground</strong>
-            <span class="flow__obj"><b>Objective:</b> give the model the real facts it cannot know. For the app, that means this patient's stored values and the ontology names that match the question. For the patient data, it means the answer is grounded in what is stored, not guessed. Why: the model cannot know that "high blood pressure" is stored as "Hypertension" unless we tell it.</span>
-            <span class="flow__io"><b>Input:</b> the patient ID from the page and the user's question.</span>
-            <span class="flow__io"><b>What happens (middleware Python code):</b> reads the patient's stored values from Neo4j. Embeds the question with the embedding model, then ranks the concept vectors in the index by similarity. That index is created on the Data Management &gt; Patient Schemas page, and the v2 embedding sync fills it with the concepts from the OWL file.</span>
-            <span class="flow__io"><b>Output:</b> the patient's stored values and the five closest concept names with scores. Step 2 reads this output.</span>
-            <span class="flow__note"><b>Note:</b> the concept index schema is created on Data Management &gt; Patient Schemas. If the sync has not run, the concept list is empty and the query is written from the patient values alone. If the embedding model fails, the agent continues and records it in the trace.</span>
-            <em>Neo4j + embedding model, no chat LLM</em>
+            <strong>1 Read the record</strong>
+            <span class="flow__obj"><b>Objective:</b> give the agent this patient's stored values before it chooses anything. Why: every later step needs the facts about this patient, and the record is read once here instead of being re-read by each step.</span>
+            <span class="flow__io"><b>Input:</b> the patient ID from the page URL.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> runs one fixed Neo4j read for this patient's stored values and diagnoses. This always runs first, for every question.</span>
+            <span class="flow__io"><b>Output:</b> the patient's values and diagnoses, kept in the observations that steps 2 to 5 read.</span>
+            <span class="flow__note"><b>Note:</b> the patient ID is set from the page URL, never by the model. No model is used in this step.</span>
+            <em>Neo4j, no LLM</em>
           </li>
           <li class="flow__step flow__step--llm">
-            <strong>2 Generate</strong>
-            <span class="flow__obj"><b>Objective:</b> turn the question into one read-only Cypher query for this patient's records. Cypher is Neo4j's query language, similar in role to SQL, and it is written as text that the database can run. For the app, the model acts as a translator. For the patient data, the facts still come from Neo4j. Why: a question in plain words cannot be run against the graph until it becomes a query.</span>
-            <span class="flow__io"><b>Input:</b> the user's question (the same one step 1 embedded) and the Ground output. On a retry only, also the rule that step 3 rejected the previous query for.</span>
-            <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt combines the schema, the rules, the Ground output, and the question. The LLM writes one read-only Cypher query that uses the $patient_id parameter. The LLM does not write the answer here.</span>
-            <span class="flow__io"><b>Output:</b> one Cypher query text. It is a MATCH query that filters on $patient_id and returns at most 50 rows. It goes to step 3 Validate.</span>
-            <span class="flow__note"><b>Purpose:</b> turn the question into one database query. The model translates the question into a query. Neo4j supplies the facts, so the model never invents them.</span>
-            <span class="flow__note"><b>Schema location:</b> there is no schema object in Neo4j or in a data file. The schema is a text constant named SCHEMA in the middleware code (services/patient_agent.py), typed by hand and matched to the loader (services/patient_loader.py). It is not read from the OWL file or pySHACL. The planned fix is to ask Neo4j for its labels, properties and relationships each time the agent runs, instead of keeping a copy in the code.</span>
+            <strong>2 Choose a tool</strong>
+            <span class="flow__obj"><b>Objective:</b> decide which lookup answers the question next, or that enough is known. Why: the model chooses the next lookup from the question and the facts already read, instead of following one fixed path for every question.</span>
+            <span class="flow__io"><b>Input:</b> the question, the schema read from Neo4j (labels, relationships and properties), and the observations so far.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> the LLM returns a tool name and its arguments as JSON. The choices are diagnosis lookup, concept search, run Cypher, or finish. An unknown tool, or a repeat of an earlier call, ends the loop.</span>
+            <span class="flow__io"><b>Output:</b> one tool choice, passed to step 3. The loop stops after four steps.</span>
+            <span class="flow__note"><b>Note:</b> the model sees only the schema and the observations, not the whole database.</span>
             <em>LLM</em>
           </li>
-          <li class="flow__step flow__step--rules">
-            <strong>3 Validate</strong>
-            <span class="flow__obj"><b>Objective:</b> stop unsafe or malformed queries before they reach the database. For the app, this keeps the agent read-only and scoped to one patient. For the patient data, a query that reads another patient or writes anything is blocked. Why: an invalid query would either change data or return the wrong patient's records.</span>
-            <span class="flow__io"><b>Input:</b> the Cypher query from step 2.</span>
-            <span class="flow__io"><b>What happens (middleware Python code):</b> rules check the query. They reject any write or procedure keyword, any query that does not start with MATCH, OPTIONAL MATCH or WITH, any query that does not filter on $patient_id, any label or relationship that is not in the schema, and any property the label does not have. A rejected query goes back to step 2 with the reason, up to three attempts. A LIMIT of 50 is added when missing.</span>
-            <span class="flow__io"><b>Output:</b> the query, approved, or a rejection reason that goes back to step 2.</span>
-            <span class="flow__note"><b>Note:</b> rejects any write or procedure keyword, a missing patient filter, a label or relationship outside the schema, and a property the label does not have. It checks structure and names only, not meaning. A query can pass and still answer the wrong question.</span>
-            <em>Rules, no model</em>
-          </li>
           <li class="flow__step flow__step--neo4j">
-            <strong>4 Execute</strong>
-            <span class="flow__obj"><b>Objective:</b> read this patient's records from Neo4j and return them. For the app, this is the only step that touches the database. For the patient data, the stored records are the single source of truth. Why: the answer must come from the records, not from the model's memory.</span>
-            <span class="flow__io"><b>Input:</b> the approved Cypher query.</span>
-            <span class="flow__io"><b>What happens (middleware Python code):</b> Neo4j runs the query with the patient ID as its only parameter. The result is capped at 50 rows.</span>
-            <span class="flow__io"><b>Output:</b> the returned rows.</span>
-            <span class="flow__note"><b>Note:</b> the patient ID is set from the page URL, never by the model. Only reads run. The result is capped at 50 rows.</span>
-            <em>Neo4j</em>
+            <strong>3 Run the tool</strong>
+            <span class="flow__obj"><b>Objective:</b> fetch the specific facts the question needs. Why: step 1 holds only the stored values, so a question about a diagnosis name or a concept needs a targeted lookup.</span>
+            <span class="flow__io"><b>Input:</b> the tool name and its arguments from step 2.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> diagnosis lookup searches this patient's diagnoses by name or code. Concept search embeds the question with the embedding model and ranks the ontology concepts by similarity. Run Cypher asks the LLM for one read-only Cypher query, checks it against the schema, and runs it with the patient ID, with up to two attempts.</span>
+            <span class="flow__io"><b>Output:</b> the returned rows or concept names, added to the observations. Step 2 reads them on the next pass.</span>
+            <span class="flow__note"><b>Note:</b> a failed tool is recorded as an observation and the loop continues. Only run Cypher writes a query with the LLM.</span>
+            <em>Neo4j, embedding model for concept search, LLM only for run Cypher</em>
           </li>
           <li class="flow__step flow__step--llm">
-            <strong>5 Answer</strong>
-            <span class="flow__obj"><b>Objective:</b> turn the returned rows into a short plain-language answer. For the app, this is what the user reads first. For the patient data, the rows stay on the page so the answer can be checked. Why: raw rows are hard to read, and a sentence is easier to act on.</span>
-            <span class="flow__io"><b>Input:</b> the user's question and up to 20 of the returned rows.</span>
-            <span class="flow__io"><b>What happens (middleware Python code):</b> the prompt asks the LLM for a 1 to 3 sentence answer that uses only those rows. A null value is reported as not recorded.</span>
-            <span class="flow__io"><b>Output:</b> the answer text. The page also shows the rows, the query and the steps.</span>
-            <span class="flow__note"><b>Note:</b> the answer uses at most 20 rows. The model is told to say when a value is not recorded. Answer wording can be wrong even when the rows are right.</span>
+            <strong>4 Answer</strong>
+            <span class="flow__obj"><b>Objective:</b> turn the observations into a short plain-language answer. Why: the user reads a sentence first, and the rows stay on the page for checking.</span>
+            <span class="flow__io"><b>Input:</b> the question and the observations (up to 20 rows from each tool, within a size limit).</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> the LLM writes a 1 to 3 sentence answer that uses only those observations. A lookup that returned no rows is reported as nothing recorded.</span>
+            <span class="flow__io"><b>Output:</b> the draft answer, passed to step 5.</span>
+            <span class="flow__note"><b>Note:</b> the answer is a draft until step 5 has checked it.</span>
+            <em>LLM</em>
+          </li>
+          <li class="flow__step flow__step--llm">
+            <strong>5 Check</strong>
+            <span class="flow__obj"><b>Objective:</b> confirm that every fact in the draft appears in the observations. Why: a fluent answer can still state a fact the records do not hold.</span>
+            <span class="flow__io"><b>Input:</b> the draft answer and the observations.</span>
+            <span class="flow__io"><b>What happens (middleware Python code):</b> the LLM answers supported or not, with a reason. If not supported, the answer is replaced with "I could not confirm this answer from the patient's records", and the draft is kept in the response.</span>
+            <span class="flow__io"><b>Output:</b> the final answer, the check result, and the steps. The page shows the steps under the answer.</span>
+            <span class="flow__note"><b>Note:</b> a check that fails to run leaves the answer as drafted and marks it as unchecked.</span>
             <em>LLM</em>
           </li>
         </ol>
-        <p class="how__owl"><strong>Where the OWL is used:</strong> the OWL file (healthcare_ontology_multi_million.owl) defines the 75 ontology concepts. The embedding sync turns them into the concept vectors that step 1 searches. The agent never reads the OWL file directly while answering. The OWL also supplies the generation criteria options on the Generate Patients Data page.</p>
+        <p class="how__owl"><strong>Where the OWL is used:</strong> the OWL file (healthcare_ontology_multi_million.owl) defines the 75 ontology concepts. The embedding sync turns them into the concept vectors that the concept search in step 3 searches. The agent never reads the OWL file directly while answering. The OWL also supplies the generation criteria options on the Generate Patients Data page.</p>
       </details>
 
       <section class="card card--blue diagnoses" aria-labelledby="dx-title">
