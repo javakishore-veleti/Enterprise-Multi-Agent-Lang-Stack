@@ -745,13 +745,15 @@ AI Ops here means running the LLM parts of the app with the same visibility as a
 
 1. Start the containers: `npm run local:containers:llm-ops:all:start` in `my-local-dev-containers`. Phoenix is on port 6006, Prometheus on 9091, and Grafana on 3000.
 2. Set the telemetry variables in `health_care_ontology_app/.env`: `OTEL_ENABLED=true`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:6006/v1/traces`, `OTEL_SERVICE_NAME=healthcare-ontology-api`, and `OTEL_METRICS_ENABLED=true`.
-3. Restart the API. Prometheus scrapes `http://host.docker.internal:8000/metrics/prometheus`.
-4. Run the eval and send the result to the API with `../.venv/bin/python scripts/eval_patient_agent.py --post`.
+3. Restart the API so it loads the telemetry settings.
+4. Deploy this app's dashboard, alert rules and scrape target to the stack: `LLM_OPS_STACK_DIR=<path to my-local-dev-containers/CICD/Local/Observability/LLM-Ops> GRAFANA_PASSWORD=<stack admin password> python3 health_care_ontology_app/scripts/deploy_observability.py`. The stack holds no app files; the dashboard and rules live in `health_care_ontology_app/observability/`.
+5. Run the eval and send the result to the API with `../.venv/bin/python scripts/eval_patient_agent.py --post`.
 
 ### What was built and what is still open
 
 - Built: the telemetry above, the dashboard, the alert rules, the feedback store and buttons, the eval store and gauge, prompt versions, and offline tests for each (275 backend tests pass).
-- Still to do: the Grafana dashboard file is in place, but Grafana's file provisioning has an older provisioned copy of the dashboard that the API cannot remove. Resetting Grafana's data volume clears it. Feedback is stored locally, so it is not yet reviewed in a dashboard. Live checks of the feedback endpoint and the eval push have not been run against a running API.
+- Still to do: feedback is stored locally and not yet reviewed in a dashboard. Live checks of the feedback endpoint and the eval push have not been run against a running API.
+
 
 ## Further reading
 

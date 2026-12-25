@@ -1,0 +1,38 @@
+groups:
+  - name: healthcare-llm-ops
+    rules:
+      - alert: LLMErrorRateHigh
+        expr: sum(rate(healthcare_llm_errors_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: LLM call errors are above 0.1 per second
+          description: Errors in LLM calls over the last 5 minutes, all components together.
+      - alert: GuardrailBlocksSpike
+        expr: sum(rate(healthcare_guardrail_events_total{result="block"}[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Guardrails are blocking more than 0.5 requests per second
+          description: Block events from input or output guardrails over 5 minutes.
+      - alert: ChecksNotSupportedHigh
+        expr: >
+          (sum(increase(healthcare_agent_checks_total{outcome="not_supported"}[15m]))
+          / sum(increase(healthcare_agent_checks_total[15m]))) > 0.3
+          and sum(increase(healthcare_agent_checks_total[15m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 30 percent of agent answers fail the answer check
+          description: Share of answers the check could not support, over 15 minutes.
+      - alert: APITargetDown
+        expr: up{app="healthcare-ontology-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: The healthcare ontology API is not being scraped
+          description: Prometheus cannot reach the API metrics endpoint for 2 minutes.
