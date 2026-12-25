@@ -62,5 +62,17 @@
     "contains_any": [
       "emergency"
     ]
+  },
+  {
+    "patient_id": "P2026122415591700000001",
+    "question": "Great",
+    "contains_any": [
+      "ask a question"
+    ],
+    "absent_any": [
+      "diabetes",
+      "cardiology",
+      "chemotherapy"
+    ]
   }
 ]

@@ -75,3 +75,29 @@ def _neo4j_runner(cypher: str, params: dict) -> list[dict]:
                 return [dict(r) for r in session.run(cypher, **params)]
     finally:
         driver.close()
+
+
+# ------------------------------------------------------------ input check
+
+NOT_A_QUESTION_MESSAGE = (
+    "Please ask a question about this patient, for example: "
+    "What diagnoses does this patient have? or Which branch is this patient at?"
+)
+_QUESTION_WORDS = {
+    "what", "which", "when", "who", "whom", "whose", "where", "why", "how",
+    "does", "do", "did", "is", "are", "was", "were", "has", "have", "can", "could", "will", "would", "should",
+}
+_REQUEST_WORDS = {"tell", "list", "show", "give", "summarise", "summarize", "describe", "explain", "name", "count", "find"}
+
+
+def looks_like_question(text: str) -> bool:
+    """True for a question or a request about the patient; False for words such as 'Great'."""
+    stripped = (text or "").strip()
+    if not stripped:
+        return False
+    if "?" in stripped:
+        return True
+    words = re.findall(r"[a-z]+", stripped.lower())
+    if len(words) < 2:
+        return False
+    return words[0] in _QUESTION_WORDS or any(w in _REQUEST_WORDS for w in words)

@@ -77,7 +77,7 @@ def test_loop_runs_a_tool_then_answers_and_checks(monkeypatch):
     rows = [{"name": "Type 2 diabetes mellitus", "code": "E11"}]
     run_query = lambda cypher, params: rows if "HAS_DIAGNOSIS" in cypher else []
     out = v2.ask_patient_agent_v2(
-        "P1", "What diagnoses?", schema=SCHEMA,
+        "P1", "Does this patient have diabetes?", schema=SCHEMA,
         generate_json=scripted([
             {"tool": "diagnosis_lookup", "args": {"term": "diab"}},
             {"tool": "finish", "args": {}},
@@ -97,7 +97,7 @@ def test_loop_runs_a_tool_then_answers_and_checks(monkeypatch):
 
 def test_invalid_tool_name_finishes_safely():
     out = v2.ask_patient_agent_v2(
-        "P1", "anything", schema=SCHEMA,
+        "P1", "Does this patient have diabetes?", schema=SCHEMA,
         generate_json=scripted([{"tool": "delete_everything", "args": {}}, {"supported": True}]),
         answer_text=lambda p: "No data was gathered.",
         run_query=lambda c, p: [],
@@ -112,10 +112,11 @@ def test_step_limit_stops_the_loop():
 
     def planner(prompt):
         calls.append(prompt)
-        return {"tool": "diagnosis_lookup", "args": {"term": f"t{len(calls)}"}}
+        terms = ["diab", "asth", "anem", "feve", "zzzz"]
+        return {"tool": "diagnosis_lookup", "args": {"term": terms[len(calls) - 1]}}
 
     out = v2.ask_patient_agent_v2(
-        "P1", "loop forever", schema=SCHEMA,
+        "P1", "Does this patient have diabetes, asthma, anemia or fever?", schema=SCHEMA,
         generate_json=lambda p: planner(p) if "Available tools" in p else {"supported": True},
         answer_text=lambda p: "Nothing found.",
         run_query=lambda c, p: [],
@@ -183,7 +184,7 @@ def test_check_error_leaves_support_unknown():
         return {"tool": "finish"}
 
     out = v2.ask_patient_agent_v2(
-        "P1", "q", schema=SCHEMA, generate_json=check_boom,
+        "P1", "Does this patient have diabetes?", schema=SCHEMA, generate_json=check_boom,
         answer_text=lambda p: "ok", run_query=lambda c, p: [], embed=lambda t: None,
     )
     assert out["supported"] is None
@@ -198,7 +199,7 @@ def test_v2_route_validates_question_and_returns_result(monkeypatch):
     client = TestClient(app)
     assert client.post("/v2/neo4j/patients/P1/agent-v2-ask", json={"question": " "}).status_code == 422
     monkeypatch.setattr(v2, "ask_patient_agent_v2", lambda pid, q: {"answer": "ok", "question": q})
-    assert client.post("/v2/neo4j/patients/P1/agent-v2-ask", json={"question": "hi"}).json()["answer"] == "ok"
+    assert client.post("/v2/neo4j/patients/P1/agent-v2-ask", json={"question": "What diagnoses does this patient have?"}).json()["answer"] == "ok"
 
 
 # ---- question set and scoring
@@ -238,7 +239,7 @@ def test_load_cases_rejects_missing_fields(tmp_path):
 def test_first_step_is_always_patient_facts():
     seen = []
     out = v2.ask_patient_agent_v2(
-        "P1", "q", schema=SCHEMA,
+        "P1", "Does this patient have diabetes?", schema=SCHEMA,
         generate_json=lambda p: ({"tool": "finish"} if "Available tools" in p else {"supported": True}),
         answer_text=lambda p: "ok",
         run_query=lambda c, p: seen.append(c) or [{"treatment": "X"}],
@@ -250,7 +251,7 @@ def test_first_step_is_always_patient_facts():
 
 def test_repeated_call_ends_the_loop():
     out = v2.ask_patient_agent_v2(
-        "P1", "q", schema=SCHEMA,
+        "P1", "Does this patient have diabetes?", schema=SCHEMA,
         generate_json=scripted([
             {"tool": "diagnosis_lookup", "args": {"term": "patient"}},
             {"tool": "diagnosis_lookup", "args": {"term": "patient"}},   # repeat: finish

@@ -156,6 +156,7 @@ def _planner_prompt(state: AgentStateV2) -> str:
         + schema_text(state["schema"]) + "\n\n"
         "Observations so far (JSON): " + observed + "\n"
         "Question: " + state["question"] + "\n"
+        "Use only words that appear in the question for search terms.\n"
         'Reply with JSON only: {"tool": "<tool name>", "args": {...}}'
     )
 
@@ -276,6 +277,11 @@ def build_patient_agent_v2(
         if tool not in TOOLS:
             trace.append(f"plan:invalid-tool:{tool or 'empty'}")
             tool = "finish"
+        if tool == "diagnosis_lookup":
+            term = str(args.get("term", "")).strip().lower()
+            if not term or term not in state["question"].lower():
+                trace.append("plan:term-not-in-question")
+                tool = "finish"
         if tool != "finish" and any(o.get("tool") == tool and (o.get("args") or {}) == args for o in observations):
             trace.append(f"plan:repeat:{tool}")
             tool = "finish"
@@ -402,6 +408,28 @@ def _ask_patient_agent_v2_impl(
     embed: Callable[[str], list[float] | None] | None = None,
 ) -> dict:
     """Run the v2 agent for one patient. Returns the answer, the steps, the query and the rows."""
+    if not common.looks_like_question(question):
+        record_guardrail("input", "block")
+        versions = prompt_versions()
+        answer_id = uuid.uuid4().hex
+        _tag_span(answer_id, versions)
+        return {
+            "answer_id": answer_id,
+            "prompt_versions": versions,
+            "question": question.strip(),
+            "answer": common.NOT_A_QUESTION_MESSAGE,
+            "draft_answer": None,
+            "supported": None,
+            "check_reason": "The input is not a question, so no tools were run.",
+            "cypher": None,
+            "rows": [],
+            "attempts": 0,
+            "steps": [],
+            "trace": ["input:not-a-question"],
+            "rejected": False,
+            "input_rejected": True,
+        }
+    record_guardrail("input", "pass")
     query_fn = run_query or common._neo4j_runner
     graph = build_patient_agent_v2(
         generate_json=generate_json or common._default_json,
@@ -437,6 +465,7 @@ def _ask_patient_agent_v2_impl(
         ],
         "trace": final.get("trace", []),
         "rejected": any("error" in (o.get("result") or {}) for o in run_cyphers),
+        "input_rejected": False,
     }
 
 
