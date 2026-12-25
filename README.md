@@ -95,6 +95,15 @@ ollama pull nomic-embed-text:latest
 ollama serve
 ```
 
+Check that the model runs on the GPU. With `ollama serve` in a terminal, the log should show `offloaded 29/29 layers to GPU` for `qwen2.5` (the number depends on the model). `ollama ps` should show `GPU` in the PROCESSOR column. If it shows `100% CPU`, or the log says `offloaded 0/29 layers`, the server is running the model on the CPU and is many times slower. Restart it:
+
+```bash
+pkill -f "ollama serve"
+ollama serve > /tmp/ollama.log 2>&1 &
+```
+
+Then send one short request (for example `ollama run qwen2.5 "reply OK"`) and check the log again. The cause of the CPU-only load was not found; a restart fixed it on the development Mac.
+
 ### 3. Configure Neo4j
 
 Create a `.env` file in `health_care_ontology_app/` with your local Neo4j settings:
