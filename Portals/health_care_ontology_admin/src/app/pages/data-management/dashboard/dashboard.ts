@@ -230,6 +230,86 @@ const POLL_MS = 2000;
           </table>
         </div>
 
+        <h3 class="agents-title">Patient question agent v2: architecture</h3>
+        <figure class="agent-figure">
+          <img src="diagrams/patient-agent-v2.svg" alt="Patient question agent v2: read the record, plan, act with one tool per step, answer, then check. Supported answers are shown; unsupported ones are replaced." />
+        </figure>
+
+        <div class="table-wrap">
+          <table class="agents">
+            <thead>
+              <tr><th>Step</th><th>Type</th><th>Input</th><th>What happens</th><th>Output</th><th>Data source</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1 Read record</strong></td>
+                <td>Deterministic. One fixed Cypher query; no model.</td>
+                <td>Patient ID from the page URL.</td>
+                <td>Reads treatment, department, record type, gender, admission date, branch and diagnoses for this patient.</td>
+                <td>One record, kept for the later steps.</td>
+                <td>Neo4j nodes Patient, Branch, Diagnosis.</td>
+              </tr>
+              <tr>
+                <td><strong>2 Plan</strong></td>
+                <td>LLM (chat model, JSON output).</td>
+                <td>The question, the schema read from Neo4j, and the results so far.</td>
+                <td>The model names one tool and its arguments. An unknown tool, or a repeat of an earlier call, ends the loop. At most four steps.</td>
+                <td>Tool name and arguments.</td>
+                <td>None. The model sees the prompt only, not the database.</td>
+              </tr>
+              <tr>
+                <td><strong>3a Diagnosis lookup</strong></td>
+                <td>Deterministic. Fixed Cypher; no model.</td>
+                <td>A search term from the plan.</td>
+                <td>Matches this patient's diagnoses whose name contains the term, or whose code equals it.</td>
+                <td>Matching diagnoses.</td>
+                <td>Neo4j, through HAS_DIAGNOSIS.</td>
+              </tr>
+              <tr>
+                <td><strong>3b Concept search</strong></td>
+                <td>Embedding model, then deterministic vector search. No chat model.</td>
+                <td>The question text.</td>
+                <td>The question becomes a vector of 768 numbers (nomic-embed-text). Neo4j returns the five concepts whose vectors are closest by cosine score.</td>
+                <td>Five concept names with scores.</td>
+                <td>Neo4j vector index multi_million_ontology_concept_embeddings.</td>
+              </tr>
+              <tr>
+                <td><strong>3c Run Cypher</strong></td>
+                <td>LLM writes the query; code checks it; Neo4j runs it.</td>
+                <td>The question, the schema, and an optional hint from the plan.</td>
+                <td>The model writes one read-only query. Code rejects write keywords, a missing patient filter, and unknown names. Up to two tries. The query runs with the patient ID.</td>
+                <td>Up to 50 rows.</td>
+                <td>Neo4j.</td>
+              </tr>
+              <tr>
+                <td><strong>4 Answer</strong></td>
+                <td>LLM (chat model).</td>
+                <td>The question and the observations.</td>
+                <td>Drafts a 1 to 3 sentence answer using only the observations.</td>
+                <td>Draft answer.</td>
+                <td>None.</td>
+              </tr>
+              <tr>
+                <td><strong>5 Check</strong></td>
+                <td>LLM (chat model, JSON output).</td>
+                <td>The draft and the observations.</td>
+                <td>Says whether every fact in the draft appears in the observations, with a reason. If not, the answer is replaced.</td>
+                <td>Final answer, or the "could not confirm" message.</td>
+                <td>None.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="agents-title">What a concept is, and how the concept index is built</h3>
+        <ul class="agents-notes">
+          <li>A concept is one class in the multi-million ontology file (healthcare_ontology_multi_million.owl). The page says the file defines 75 concepts.</li>
+          <li>The Embeddings Sync page, section Multi-million concept index, runs the sync. It embeds each class's text with nomic-embed-text and stores it as a MultiMillionOntologyConcept node with an embedding property.</li>
+          <li>The sync also creates the vector index multi_million_ontology_concept_embeddings (768 dimensions, cosine). Concept search reads from that index.</li>
+          <li>Concept search always runs the same steps. Run Cypher is different: the model writes its query each time.</li>
+          <li>No MCP server is used in any of these steps. The vector search runs inside Neo4j.</li>
+        </ul>
+
         <h3 class="agents-title">LangGraph</h3>
         <p class="muted">LangGraph is the library that runs each agent as a graph: named steps (nodes) connected by edges, with a shared state that every step reads and updates. It is used in three graphs in this codebase.</p>
         <ul class="agents-notes">
@@ -268,6 +348,8 @@ const POLL_MS = 2000;
     .agents { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
     .agents th, .agents td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e2ebea; }
     .agents th { background: #f4f8f7; color: #0f3b38; }
+    .agent-figure { margin: 4px 0 12px; background: #ffffff; border: 1px solid #d6e3e1; border-radius: 10px; padding: 12px; overflow-x: auto; }
+    .agent-figure img { display: block; width: 100%; max-width: 1100px; height: auto; }
     .agents-notes { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
     .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
     .facts dt { color: #4b6360; }

@@ -60,6 +60,29 @@ The response includes `answer`, `draft_answer`, `supported`, `check_reason`, `st
 
 Endpoint: `POST /v2/neo4j/patients/{patient_id}/agent-v2-ask`. Code: `services/patient_agent_v2.py`. The page uses v2. v1 is kept as a reference and is not used by the page.
 
+Architecture of `patient_agent_v2` (LangGraph graph: plan, act, answer, check):
+
+```mermaid
+flowchart TD
+    Q["Question and patient ID (from the page URL)"] --> R["1 Read record: patient_facts (Neo4j, always first)"]
+    R --> P{"2 Plan: LLM picks one tool"}
+    P -->|diagnosis_lookup| D["Act: Neo4j diagnosis search"]
+    P -->|concept_search| C["Act: embed question, query vector index"]
+    P -->|run_cypher| W["Act: LLM writes Cypher"]
+    W --> V{"Schema check"}
+    V -->|rejected, up to 2 attempts| W
+    V -->|accepted| X["Act: run Cypher with patient_id"]
+    D --> O["Observations"]
+    C --> O
+    X --> O
+    O -->|repeat, up to 4 steps| P
+    P -->|finish, step limit, or repeated call| A["3 Answer: LLM drafts from observations"]
+    A --> K{"4 Check: LLM says every fact is in the observations?"}
+    K -->|yes| F["Final answer, steps and rows"]
+    K -->|no| U["Replaced with 'could not confirm'; draft kept"]
+    U --> F
+```
+
 What changed from v1:
 
 - **Tool choice, one step at a time.** The first step always reads the patient's stored values (`patient_facts`). After that the model picks one tool per step: `diagnosis_lookup` (term), `concept_search`, `run_cypher` (a validated, patient-scoped query, written by the model), or `finish`. A call that repeats an earlier tool and arguments ends the loop. At most four steps.
