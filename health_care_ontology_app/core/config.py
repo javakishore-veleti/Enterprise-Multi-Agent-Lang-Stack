@@ -89,6 +89,8 @@ def get_settings():
             u.strip() for u in os.getenv("OLLAMA_NODE_URLS", "").split(",") if u.strip()
         ],
         "ollama_server_url": os.getenv("OLLAMA_SERVER_URL", ""),
+        # Small model the install self-test pulls when a target lacks it (about 400 MB).
+        "ollama_test_model": os.getenv("OLLAMA_TEST_MODEL", "qwen2.5:0.5b"),
         "api_key": os.getenv("API_KEY", ""),
         "log_level": os.getenv("LOG_LEVEL", "INFO"),
         "api_base_url": os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),

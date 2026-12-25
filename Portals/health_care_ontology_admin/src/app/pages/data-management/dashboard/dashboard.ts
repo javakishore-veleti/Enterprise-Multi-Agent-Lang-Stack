@@ -51,13 +51,29 @@ const POLL_MS = 2000;
           @if (job(); as j) {
             <div class="install-status" aria-live="polite">
               <p>
-                Install status: <strong>{{ j.status }}</strong>
+                {{ j.kind === 'self_test' ? 'Install test' : 'Install' }} status: <strong>{{ j.status }}</strong>
                 @for (t of j.targets; track t.url) { @if (t.progress.length) { · {{ t.progress[t.progress.length - 1] }} } }
               </p>
-              @if (j.status === 'completed') { <p class="ok">Model installed.</p> }
+              @if (j.kind === 'self_test' && j.status === 'completed') {
+                <p class="ok">The test model answered on every target. It was removed again if the test pulled it.</p>
+              }
+              @if (j.kind !== 'self_test' && j.status === 'completed') { <p class="ok">Model installed.</p> }
               @if (j.status === 'failed') { <p class="fail">{{ j.error || 'The install failed.' }}</p> }
+              @for (t of j.targets; track t.url) {
+                @if (t.error) { <p class="fail"><code>{{ t.url }}</code>: {{ t.error }}</p> }
+              }
             </div>
           }
+
+          <div class="install">
+            <div>
+              <strong>Install test</strong>
+              <p class="muted">Pulls a small test model ({{ s.test_model }}) if a target lacks it, asks it one question, and removes it again if the test pulled it.</p>
+            </div>
+            <button class="btn btn--outline" type="button" (click)="selfTest()" [disabled]="job()?.status === 'running' || job()?.status === 'queued'">
+              Run install test
+            </button>
+          </div>
 
           <table class="targets">
             <thead>
@@ -154,6 +170,20 @@ export class DataManagementDashboard {
     this.error.set(null);
     this.api
       .startOllamaInstall()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (j) => {
+          this.job.set(j);
+          this.startPolling(j.job_id);
+        },
+        error: (e) => this.error.set(ApiService.errorMessage(e, this.api.baseUrl)),
+      });
+  }
+
+  selfTest(): void {
+    this.error.set(null);
+    this.api
+      .startOllamaSelfTest()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (j) => {

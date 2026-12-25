@@ -208,6 +208,11 @@ export class ApiService {
     return this.http.post<OllamaInstallJob>(this.url('/v2/system/ollama/install'), null, this.options());
   }
 
+  /** Install check: pulls the small test model where missing, asks it a question, removes it if the test pulled it. */
+  startOllamaSelfTest(): Observable<OllamaInstallJob> {
+    return this.http.post<OllamaInstallJob>(this.url('/v2/system/ollama/self-test'), null, this.options());
+  }
+
   ollamaInstallJob(jobId: string): Observable<OllamaInstallJob> {
     return this.http.get<OllamaInstallJob>(
       this.url(`/v2/system/ollama/jobs/${encodeURIComponent(jobId)}`),

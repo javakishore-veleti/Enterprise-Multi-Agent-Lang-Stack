@@ -31,3 +31,9 @@ def job(job_id: str):
     if found is None:
         raise HTTPException(status_code=404, detail="Unknown install job")
     return found
+
+
+@router.post("/self-test", status_code=202)
+def self_test():
+    """Install check: pull the small test model where missing, prove it answers, remove it if the test pulled it."""
+    return ollama_install.start_self_test(get_settings())

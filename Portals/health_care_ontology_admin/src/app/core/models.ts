@@ -326,6 +326,7 @@ export interface OllamaStatus {
   note?: string | null;
   chat_model: string;
   embedding_model: string;
+  test_model: string;
   nodes: OllamaTargetStatus[];
   all_ready: boolean;
 }
@@ -336,11 +337,14 @@ export interface OllamaInstallTarget {
   status: string;
   progress: string[];
   error?: string | null;
+  /** Set by the self-test: the text the test model replied with. */
+  generated?: string | null;
 }
 
 /** POST /v2/system/ollama/install and GET /v2/system/ollama/jobs/{job_id} */
 export interface OllamaInstallJob {
   job_id: string;
+  kind?: 'install' | 'self_test';
   model: string;
   status: 'queued' | 'running' | 'completed' | 'failed';
   targets: OllamaInstallTarget[];

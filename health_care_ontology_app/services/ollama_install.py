@@ -102,6 +102,7 @@ def check_status(settings: dict) -> dict[str, Any]:
         "note": note,
         "chat_model": chat_model,
         "embedding_model": embed_model,
+        "test_model": settings.get("ollama_test_model", "qwen2.5:0.5b"),
         "nodes": nodes,
         "all_ready": bool(nodes) and all(n["reachable"] and n["chat_model_present"] and n["embedding_model_present"] for n in nodes),
     }
@@ -178,6 +179,84 @@ def start_install(model: str, settings: dict) -> dict[str, Any]:
             _jobs[job_id]["finished_at"] = time.time()
         return _public(job)
     threading.Thread(target=_run, args=(job_id, model, urls), daemon=True).start()
+    with _lock:
+        return _public(_jobs[job_id])
+
+
+def _self_test_target(job_id: str, url: str, model: str) -> None:
+    """Pull the test model if missing, send one prompt, then remove it if the test pulled it."""
+    client = _client_factory(url)
+    try:
+        listing = client.list()
+        installed = _model_names(listing)
+        pulled_here = not _has(installed, model)
+        if pulled_here:
+            _append_progress(job_id, url, f"pulling {model}")
+            for part in client.pull(model, stream=True):
+                status = part.get("status") if isinstance(part, dict) else getattr(part, "status", "")
+                _append_progress(job_id, url, str(status or ""))
+        else:
+            _append_progress(job_id, url, f"{model} already installed; not pulled")
+        _append_progress(job_id, url, "sending a test prompt")
+        reply = client.generate(model=model, prompt="Reply with the word OK.", options={"num_predict": 8})
+        text = (reply.get("response") if isinstance(reply, dict) else getattr(reply, "response", "")) or ""
+        with _lock:
+            for t in _jobs[job_id]["targets"]:
+                if t["url"] == url:
+                    t["generated"] = text.strip()[:200]
+        if not text.strip():
+            raise RuntimeError("the model returned an empty reply")
+        if pulled_here:
+            _append_progress(job_id, url, f"removing {model} (the test pulled it)")
+            client.delete(model)
+        _set_target(job_id, url, "completed")
+    except Exception as exc:
+        _set_target(job_id, url, "failed", error=f"{type(exc).__name__}: {exc}")
+
+
+def _run_self_test(job_id: str, model: str, urls: list[str]) -> None:
+    for url in urls:
+        _set_target(job_id, url, "running")
+        _self_test_target(job_id, url, model)
+    with _lock:
+        job = _jobs[job_id]
+        failed = [t for t in job["targets"] if t["status"] == "failed"]
+        job["status"] = "failed" if failed else "completed"
+        job["finished_at"] = time.time()
+
+
+def start_self_test(settings: dict) -> dict[str, Any]:
+    """Pull the small test model where it is missing, prove it answers, and remove it again.
+
+    Runs on every target in the deployment. Returns a job with per-target results.
+    """
+    mode, urls, note = _resolve(settings)
+    model = str(settings.get("ollama_test_model", "qwen2.5:0.5b")).strip()
+    key = ("self-test", model, tuple(urls))
+    with _lock:
+        for job in _jobs.values():
+            if job["_key"] == key and job["status"] == "running":
+                return _public(job)
+        job_id = uuid.uuid4().hex
+        job = {
+            "_key": key,
+            "kind": "self_test",
+            "job_id": job_id,
+            "model": model,
+            "deployment": mode,
+            "note": note,
+            "status": "running" if urls else "failed",
+            "started_at": time.time(),
+            "finished_at": None,
+            "targets": [{"url": u, "status": "queued", "progress": [], "error": None, "generated": None} for u in urls],
+            "error": None if urls else (note or "No Ollama target configured."),
+        }
+        _jobs[job_id] = job
+    if not urls:
+        with _lock:
+            _jobs[job_id]["finished_at"] = time.time()
+        return _public(job)
+    threading.Thread(target=_run_self_test, args=(job_id, model, urls), daemon=True).start()
     with _lock:
         return _public(_jobs[job_id])
 
