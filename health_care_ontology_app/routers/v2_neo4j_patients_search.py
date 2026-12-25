@@ -56,6 +56,20 @@ def ask_patient(patient_id: str, body: dict):
         raise HTTPException(status_code=503, detail=f"Neo4j lookup failed: {exc}") from exc
 
 
+@router.post("/neo4j/patients/{patient_id}/agent-ask")
+def agent_ask(patient_id: str, body: dict):
+    """Free-text question about one patient, answered by the patient agent (LLM + Neo4j)."""
+    from services import patient_agent
+
+    question = str(body.get("question", "")).strip()
+    if not question or len(question) > 500:
+        raise HTTPException(status_code=422, detail="question must be 1 to 500 characters")
+    try:
+        return patient_agent.ask_patient_agent(patient_id, question)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Patient agent failed: {exc}") from exc
+
+
 @router.post("/neo4j/patients/{patient_id}/agent-v2-ask")
 def agent_v2_ask(patient_id: str, body: dict):
     """Free-text question answered by the v2 agent: tool choice, Neo4j schema, answer check."""

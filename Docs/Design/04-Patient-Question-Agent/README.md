@@ -5,7 +5,7 @@ The patient details page (`/patients/multi-million-search/<patient ID>`) has an 
 - **Fixed questions** (summary, diagnoses, treatment). Each one runs a fixed read-only Cypher query. No model is used. The answer text is built from the rows.
 - **Free-text questions**. The v2 agent (LangGraph) reads the patient's record, then picks one tool per step, writes a short answer, and checks it against the records.
 
-The v1 free-text agent has been removed. This page describes v2, the current path.
+The v1 free-text agent is kept as a reference (its route is `agent-ask`). This page describes v2, the current path.
 
 ## Endpoints
 
@@ -17,9 +17,9 @@ The v1 free-text agent has been removed. This page describes v2, the current pat
 
 Code: `health_care_ontology_app/services/patient_agent_v2.py` (agent), `services/patient_agent_common.py` (shared helpers), `services/patient_qa.py` (fixed questions), `routers/v2_neo4j_patients_search.py` (routes), `tests/test_patient_agent_v2.py` (tests).
 
-## v1 (removed)
+## v1 (kept as a reference)
 
-The first agent ran five steps: Ground, Generate, Validate, Execute, Answer. It read the patient's values twice (in Ground and in Execute) and used a hand-written schema. It was removed. The v2 agent replaces it.
+The first agent ran five steps: Ground, Generate, Validate, Execute, Answer. It read the patient's values twice (in Ground and in Execute) and used a hand-written schema. It is still in the code as a reference. The page uses v2, which replaces it.
 
 ## Where the schema comes from (v1 history; v2 reads it from Neo4j)
 
@@ -58,7 +58,7 @@ The response includes `answer`, `draft_answer`, `supported`, `check_reason`, `st
 
 ## v2 (current free-text path)
 
-Endpoint: `POST /v2/neo4j/patients/{patient_id}/agent-v2-ask`. Code: `services/patient_agent_v2.py`. The page uses v2. v1 has been removed.
+Endpoint: `POST /v2/neo4j/patients/{patient_id}/agent-v2-ask`. Code: `services/patient_agent_v2.py`. The page uses v2. v1 is kept as a reference and is not used by the page.
 
 What changed from v1:
 
@@ -67,7 +67,7 @@ What changed from v1:
 - **Answer check.** After the answer is written, a second model call checks it against the observations. An answer the check cannot support is replaced with "I could not confirm this answer from the patient's records", and the draft is kept in the response.
 - **Refusals never count as a pass** in the question set.
 
-Question set: `health_care_ontology_app/tests/patient_agent_eval/cases.json`. Run it against the live data (v2 only; the `--agent` option was removed) with:
+Question set: `health_care_ontology_app/tests/patient_agent_eval/cases.json`. Run it against the live data (choose v1 or v2 with `--agent`; v2 is the default) with:
 
 ```bash
 cd health_care_ontology_app

@@ -130,6 +130,121 @@ const POLL_MS = 2000;
         <button class="btn btn--outline" type="button" (click)="refresh()">Refresh</button>
       </div>
     </details>
+
+    <details class="acc">
+      <summary>About the codebase agents</summary>
+      <div class="acc__body">
+        <p class="muted">Two generations of agents live in this codebase. Version 1 is the first multi-agent route and the first patient question agent. Version 2 is the patient question agent that the patient details page uses now.</p>
+
+        <h3 class="agents-title">Version 1 agents</h3>
+        <div class="table-wrap">
+          <table class="agents">
+            <thead>
+              <tr><th>Agent</th><th>What it does</th><th>Models and tools</th><th>Embeddings and indexes</th><th>Databases and APIs</th><th>Guardrails</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Multi-agent planner</strong> (<code>/agent/query</code>)</td>
+                <td>Chooses the route: SPARQL, Cypher, or ontology only.</td>
+                <td>Ollama chat model (JSON), with a keyword fallback if the model fails.</td>
+                <td>None.</td>
+                <td>None.</td>
+                <td>Input check before the run.</td>
+              </tr>
+              <tr>
+                <td><strong>Ontology retrieval</strong></td>
+                <td>Finds the ontology concepts that match the question.</td>
+                <td>Hybrid retrieval: vector, keyword and neighbourhood results, merged by reciprocal rank fusion.</td>
+                <td>Ollama embedding model (nomic-embed-text). Neo4j vector index <code>ontology_embeddings</code>.</td>
+                <td>Neo4j, and the OWL file.</td>
+                <td>Embedding calls are recorded against the daily cost budget.</td>
+              </tr>
+              <tr>
+                <td><strong>Query generator</strong></td>
+                <td>Writes one SPARQL or Cypher query from the question and the matched concepts.</td>
+                <td>Ollama chat model.</td>
+                <td>None.</td>
+                <td>The OWL file (RDFLib) or Neo4j.</td>
+                <td>None.</td>
+              </tr>
+              <tr>
+                <td><strong>Validation</strong></td>
+                <td>Checks the query is read-only, uses known names, and is limited. Retries with the reason.</td>
+                <td>Rules only, no model.</td>
+                <td>None.</td>
+                <td>None.</td>
+                <td>Query validators (SPARQL and Cypher).</td>
+              </tr>
+              <tr>
+                <td><strong>Human gate</strong></td>
+                <td>Pauses before running the query until a person approves it.</td>
+                <td>None.</td>
+                <td>None.</td>
+                <td>In-process checkpoint (LangGraph MemorySaver), lost on restart.</td>
+                <td>Approval step.</td>
+              </tr>
+              <tr>
+                <td><strong>Execution</strong></td>
+                <td>Runs the approved query.</td>
+                <td>None.</td>
+                <td>None.</td>
+                <td>RDFLib over the OWL file, or Neo4j.</td>
+                <td>Read-only.</td>
+              </tr>
+              <tr>
+                <td><strong>Response</strong></td>
+                <td>Writes the final answer, with a plain fallback if the model fails. Saves the turn to memory.</td>
+                <td>Ollama chat model.</td>
+                <td>None.</td>
+                <td>Neo4j session memory (AgentSession and AgentTurn).</td>
+                <td>Output check on the answer.</td>
+              </tr>
+              <tr>
+                <td><strong>Patient question agent v1</strong> (kept as a reference)</td>
+                <td>Five fixed steps for free-text questions about one patient: Ground, Generate, Validate, Execute, Answer.</td>
+                <td>Ollama chat model (JSON and text).</td>
+                <td>Ollama embedding model for concept search. Neo4j vector index <code>multi_million_ontology_concept_embeddings</code>.</td>
+                <td>Neo4j.</td>
+                <td>Query validation rules. Patient ID bound to the URL.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="agents-title">Version 2 agents</h3>
+        <div class="table-wrap">
+          <table class="agents">
+            <thead>
+              <tr><th>Agent</th><th>What it does</th><th>Models and tools</th><th>Embeddings and indexes</th><th>Databases and APIs</th><th>Guardrails</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Patient question agent v2</strong> (<code>agent-v2-ask</code>)</td>
+                <td>Reads the patient record once, then picks one tool per step (up to four steps), writes the answer, and checks it against the records.</td>
+                <td>Ollama chat model for the tool choice, the Cypher writer, the answer and the check. Tools: patient facts and diagnosis lookup (Neo4j), concept search, and run Cypher.</td>
+                <td>Ollama embedding model for concept search. Neo4j vector index <code>multi_million_ontology_concept_embeddings</code>.</td>
+                <td>Neo4j, with the schema read from Neo4j at run time (cached five minutes).</td>
+                <td>Read-only queries bound to the patient ID. Schema-checked Cypher. An answer the check cannot support is replaced.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="agents-title">Not agents</h3>
+        <ul class="agents-notes">
+          <li>Fixed patient questions (summary, diagnoses, treatment) are query templates on Neo4j. No model is used.</li>
+          <li>Populate and patient-data generation are batch jobs that write to Neo4j. No model is used.</li>
+          <li>The Ollama install and install test manage models. They do not answer questions.</li>
+        </ul>
+
+        <h3 class="agents-title">Not used by the code</h3>
+        <ul class="agents-notes">
+          <li>MCP servers: none.</li>
+          <li>Hosted model APIs (OpenAI, Anthropic): none. The only outside service is optional LangSmith tracing.</li>
+          <li>Qdrant: the container runs, but no code calls it. Vectors are stored in Neo4j.</li>
+        </ul>
+      </div>
+    </details>
   `,
   styles: [`
     .acc { background: #ffffff; border: 1px solid #d6e3e1; border-radius: 12px; padding: 14px 18px; margin-top: 16px; }
@@ -138,6 +253,12 @@ const POLL_MS = 2000;
     .why { background: #f4f8f7; border-radius: 10px; padding: 10px 14px; font-size: 14px; color: #1f3b38; }
     .why ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
     .why ul ul { margin-top: 4px; }
+    .agents-title { font-size: 15px; margin: 12px 0 4px; color: #0f3b38; }
+    .table-wrap { overflow-x: auto; }
+    .agents { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+    .agents th, .agents td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e2ebea; }
+    .agents th { background: #f4f8f7; color: #0f3b38; }
+    .agents-notes { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
     .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
     .facts dt { color: #4b6360; }
     .facts dd { margin: 0; }
