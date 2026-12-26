@@ -295,8 +295,9 @@ def _gate_prompt(question: str) -> str:
     return (
         "Decide whether the text below asks for something about one patient's record "
         "(diagnoses, treatment, department, branch, admission, record type, gender, or a summary). "
-        "Accept any question or request, however it is phrased. "
-        "Reject only text that asks for nothing, such as a greeting, thanks, a single word or a remark.\n"
+        "Accept any question or request, however it is phrased, including broad or vague ones. "
+        "Examples to accept: \"How good is this patient?\", \"Tell me about this patient\", \"Anything unusual?\", \"Diagnoses please\". "
+        "Reject only text that asks for nothing. Examples to reject: \"Great\", \"thanks\", \"ok\".\n"
         'Reply with JSON only: {"is_question": true or false, "reason": "short reason"}\n\n'
         "Text: " + question + "\n"
     )

@@ -34,17 +34,8 @@ import {
         <div><strong>Patient not available</strong><span>{{ message }}</span></div>
       </div>
     } @else if (detail(); as d) {
-      <section class="card card--teal" aria-labelledby="fields-title">
-        <h2 id="fields-title" class="card-title">Details</h2>
-        <dl class="facts">
-          @for (f of fields; track f.key) {
-            <div><dt>{{ f.label }}</dt><dd>{{ d[f.key] || '—' }}</dd></div>
-          }
-        </dl>
-      </section>
-
       <div class="model-picker">
-        <label class="agent__label" for="chat-model">Chat model</label>
+        <label class="model-picker__label" for="chat-model">Chat model</label>
         <select id="chat-model" (change)="selectedModel.set($any($event.target).value)">
           <option value="" [selected]="selectedModel() === ''">Server default</option>
           @for (m of chatModelList(); track m) {
@@ -53,6 +44,15 @@ import {
         </select>
         @if (modelsError()) { <p class="answer__meta">Could not load the model list.</p> }
       </div>
+
+      <section class="card card--teal" aria-labelledby="fields-title">
+        <h2 id="fields-title" class="card-title">Details</h2>
+        <dl class="facts">
+          @for (f of fields; track f.key) {
+            <div><dt>{{ f.label }}</dt><dd>{{ d[f.key] || '—' }}</dd></div>
+          }
+        </dl>
+      </section>
 
       <details class="card card--indigo ask">
         <summary class="card-title">Ask about this patient</summary>
@@ -346,8 +346,10 @@ import {
     .answer__meta { margin: 0 0 8px; font-size: 0.85rem; color: #475569; }
     .recent-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
     .recent-list__item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
-    .model-picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
-    .model-picker select { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+    .model-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #99f6e4; border-radius: 10px; background: #f0fdfa; }
+    .model-picker__label { font-weight: 700; color: #134e4a; }
+    .model-picker select { min-width: 260px; font: inherit; padding: 7px 10px; color: #1e1b4b; background: #fff; border: 1px solid #5eead4; border-radius: 8px; }
+    .model-picker select:focus { outline: 2px solid #0f766e; outline-offset: 1px; }
     .feedback { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
     .feedback__label { font-size: 0.85rem; color: #475569; margin-right: 4px; }
     .feedback__comment { display: grid; gap: 6px; margin-top: 8px; max-width: 560px; }
