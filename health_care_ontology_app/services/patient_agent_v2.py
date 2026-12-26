@@ -353,9 +353,11 @@ def _timed(name: str, fn: Callable[[AgentStateV2], dict]) -> Callable[[AgentStat
     def wrapper(state: AgentStateV2) -> dict:
         start = time.perf_counter()
         out = fn(state)
+        elapsed = time.perf_counter() - start
         nodes = dict(state.get("timings") or {})
-        nodes[name] = round(nodes.get(name, 0.0) + (time.perf_counter() - start), 3)
-        return {**out, "timings": nodes}
+        nodes[name] = round(nodes.get(name, 0.0) + elapsed, 3)
+        trace = [*out.get("trace", state.get("trace", [])), f"time:{name} {elapsed:.2f}s"]
+        return {**out, "timings": nodes, "trace": trace}
     return wrapper
 
 

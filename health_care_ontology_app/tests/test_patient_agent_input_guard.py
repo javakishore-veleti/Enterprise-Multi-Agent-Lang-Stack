@@ -137,7 +137,9 @@ def test_llm_gate_rejects_non_question_before_any_tool():
     )
     assert result["input_rejected"] is True
     assert result["gate"] == {"mode": "llm", "is_question": False, "reason": "a remark", "fallback": False}
-    assert result["trace"] == ["gate:not-a-question", "reject:not-a-question"]
+    steps = [t for t in result["trace"] if not t.startswith("time:")]
+    assert steps == ["gate:not-a-question", "reject:not-a-question"]
+    assert any(t.startswith("time:gate ") for t in result["trace"])
     assert result["steps"] == []
 
 
