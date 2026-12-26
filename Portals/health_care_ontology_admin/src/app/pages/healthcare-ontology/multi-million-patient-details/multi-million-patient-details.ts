@@ -51,6 +51,14 @@ import {
         <p class="card-subtitle">
           The question check decides whether typed text is a question about this patient. Each row below is one model and prompt size, tested on the same labelled texts. Run it again with <code>python scripts/bench_gate.py</code> in health_care_ontology_app.
         </p>
+        <p class="card-subtitle"><strong>What these numbers cover, and what they do not:</strong></p>
+        <ul class="bench-limits">
+          <li>The agent is a LangGraph graph of nodes: gate (question check), plan (choosing lookups), act (reading the record), answer (writing the answer), and check (checking the answer).</li>
+          <li>Only the question check step is timed. The answer and the answer check are not in this table.</li>
+          <li>Each time is the average of 22 short texts, with the model already loaded and one warm-up call excluded.</li>
+          <li>A live question can be slower. The first question after switching to a model has to load it into memory, which adds seconds. A live question also uses a longer prompt than these texts.</li>
+          <li>The set is small (22 texts), so one miss changes the accuracy noticeably.</li>
+        </ul>
         @if (benchmark(); as b) {
           <p class="answer__meta">Generated {{ b.generated_at }}. {{ b.cases.length }} labelled texts: questions should be accepted, the others rejected.</p>
           <div class="table-wrap">
@@ -444,6 +452,8 @@ import {
     .bench-table th, .bench-table td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
     .bench-table th { color: #1e1b4b; background: #f8fafc; white-space: nowrap; }
     .bench-misses { margin: 4px 0 0; padding-left: 16px; color: #475569; }
+    .bench-limits { margin: 4px 0 10px; padding-left: 18px; color: #475569; font-size: 0.9rem; }
+    .bench-limits li { margin-bottom: 4px; }
     .model-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #99f6e4; border-radius: 10px; background: #f0fdfa; }
     .model-picker__label { font-weight: 700; color: #134e4a; }
     .model-picker select { min-width: 260px; font: inherit; padding: 7px 10px; color: #1e1b4b; background: #fff; border: 1px solid #5eead4; border-radius: 8px; }
