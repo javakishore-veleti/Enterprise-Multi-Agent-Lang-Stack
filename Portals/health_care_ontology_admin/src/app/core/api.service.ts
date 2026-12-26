@@ -41,6 +41,7 @@ import {
   OllamaStatus,
   AnswerFeedbackRequest,
   ChatModels,
+  GateBenchmark,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -198,6 +199,10 @@ export class ApiService {
   }
 
   /** Chat-capable Ollama models and the server default. */
+  gateBenchmark(): Observable<GateBenchmark> {
+    return this.http.get<GateBenchmark>(this.url('/v2/system/ollama/gate-benchmark'), this.options());
+  }
+
   chatModels(): Observable<ChatModels> {
     return this.http.get<ChatModels>(this.url('/v2/system/ollama/chat-models'), this.options());
   }

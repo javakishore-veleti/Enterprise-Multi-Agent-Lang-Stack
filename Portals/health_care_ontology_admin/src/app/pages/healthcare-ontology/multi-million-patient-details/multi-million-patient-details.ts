@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { ApiService } from '../../../core/api.service';
 import { formatTimings, STEP_MEANINGS } from '../../../core/timings';
+import { GateBenchmark } from '../../../core/models';
 import {
   AnswerFeedbackRequest,
   ChatModels,
@@ -44,6 +45,63 @@ import {
         </select>
         @if (modelsError()) { <p class="answer__meta">Could not load the model list.</p> }
       </div>
+
+      <details class="card card--blue benchmark">
+        <summary class="card-title">Understand Benchmark Setup for this codebase</summary>
+        <p class="card-subtitle">
+          The question check decides whether typed text is a question about this patient. Each row below is one model and prompt size, tested on the same labelled texts. Run it again with <code>python scripts/bench_gate.py</code> in health_care_ontology_app.
+        </p>
+        @if (benchmark(); as b) {
+          <p class="answer__meta">Generated {{ b.generated_at }}. {{ b.cases.length }} labelled texts: questions should be accepted, the others rejected.</p>
+          <div class="table-wrap">
+            <table class="bench-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Prompt</th>
+                  <th>Correct</th>
+                  <th>Mean s per call</th>
+                  <th>p90 s</th>
+                  <th>Missed questions</th>
+                  <th>Questions tried</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of b.rows; track r.model + r.prompt) {
+                  <tr>
+                    <td>{{ r.model }}</td>
+                    <td>{{ promptLabel(r.prompt) }}</td>
+                    <td>{{ r.correct }}/{{ r.total }}</td>
+                    <td>{{ r.mean_seconds.toFixed(2) }}</td>
+                    <td>{{ r.p90_seconds.toFixed(2) }}</td>
+                    <td>
+                      @if (r.misses.length === 0) { none } @else {
+                        <ul class="bench-misses">
+                          @for (m of r.misses; track m.text) {
+                            <li>"{{ m.text }}" expected {{ m.expected ? 'accept' : 'reject' }}, got {{ m.got === true ? 'accept' : m.got === false ? 'reject' : m.got }}</li>
+                          }
+                        </ul>
+                      }
+                    </td>
+                    <td>
+                      <details>
+                        <summary>{{ b.cases.length }} questions</summary>
+                        <ul class="bench-misses">
+                          @for (c of b.cases; track c.text) {
+                            <li>"{{ c.text }}" should be {{ c.is_question ? 'accepted' : 'rejected' }}</li>
+                          }
+                        </ul>
+                      </details>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted">No benchmark results yet. Run scripts/bench_gate.py to create them.</p>
+        }
+      </details>
 
       <section class="card card--teal" aria-labelledby="fields-title">
         <h2 id="fields-title" class="card-title">Details</h2>
@@ -380,6 +438,12 @@ import {
     .term-list dd { margin: 2px 0 0; color: #475569; font-size: 0.9rem; }
     .recent-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
     .recent-list__item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
+    .benchmark { margin: 0 0 14px; }
+    .table-wrap { overflow-x: auto; }
+    .bench-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+    .bench-table th, .bench-table td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+    .bench-table th { color: #1e1b4b; background: #f8fafc; white-space: nowrap; }
+    .bench-misses { margin: 4px 0 0; padding-left: 16px; color: #475569; }
     .model-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #99f6e4; border-radius: 10px; background: #f0fdfa; }
     .model-picker__label { font-weight: 700; color: #134e4a; }
     .model-picker select { min-width: 260px; font: inherit; padding: 7px 10px; color: #1e1b4b; background: #fff; border: 1px solid #5eead4; border-radius: 8px; }
@@ -403,6 +467,18 @@ export class MultiMillionPatientDetails implements OnInit {
   private readonly router = inject(Router);
   readonly formatTimings = formatTimings;
   readonly stepMeanings = STEP_MEANINGS;
+  readonly benchmark = signal<GateBenchmark | null>(null);
+
+  loadBenchmark(): void {
+    this.svc.gateBenchmark().subscribe({
+      next: (b) => this.benchmark.set(b),
+      error: () => this.benchmark.set(null),
+    });
+  }
+
+  promptLabel(prompt: string): string {
+    return prompt === 'short' ? 'Short prompt' : 'Full prompt (current rules)';
+  }
   readonly termsOpen = signal(false);
 
   @HostListener('document:keydown.escape')
@@ -620,6 +696,7 @@ export class MultiMillionPatientDetails implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadBenchmark();
     this.loadRecent();
     this.loadChatModels();
     this.svc.getNeo4jPatient(this.patientId()).subscribe({

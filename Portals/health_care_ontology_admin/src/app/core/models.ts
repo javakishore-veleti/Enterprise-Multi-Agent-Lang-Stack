@@ -393,6 +393,30 @@ export interface PatientTimings {
 }
 
 /** One saved question and reply, as returned by GET /v2/neo4j/patients/{id}/chats. */
+/** One model and prompt size from scripts/bench_gate.py. */
+export interface GateBenchmarkMiss {
+  text: string;
+  expected: boolean;
+  got: boolean | string;
+}
+
+export interface GateBenchmarkRow {
+  model: string;
+  prompt: string;
+  correct: number;
+  total: number;
+  mean_seconds: number;
+  p90_seconds: number;
+  parse_failures: number;
+  misses: GateBenchmarkMiss[];
+}
+
+export interface GateBenchmark {
+  generated_at: string;
+  cases: { text: string; is_question: boolean }[];
+  rows: GateBenchmarkRow[];
+}
+
 export interface PatientChatTurn {
   turn_id: string;
   ts: string;

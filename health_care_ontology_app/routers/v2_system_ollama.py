@@ -1,5 +1,8 @@
 """v2: check and install the Ollama models the app needs. See services/ollama_install.py."""
 
+import json
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -43,6 +46,15 @@ def self_test():
 def servers():
     """Each configured Ollama server: running or not, and its models. One accordion per server on the page."""
     return {"servers": ollama_server.status(get_settings())}
+
+
+@router.get("/gate-benchmark")
+def gate_benchmark():
+    """Latest question-gate benchmark (scripts/bench_gate.py). Read-only."""
+    path = Path(__file__).resolve().parents[1] / "scripts" / "bench_gate_results.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="No benchmark results yet. Run scripts/bench_gate.py.")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 @router.get("/chat-models")
