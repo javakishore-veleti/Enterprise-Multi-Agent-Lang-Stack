@@ -1,0 +1,13 @@
+{
+  "version": "2026-12-draft-1",
+  "note": "Draft for review by the clinical and records team. A record meets a criterion when its stored value is present.",
+  "criteria": [
+    {"id": "diagnosis_recorded", "label": "has at least one diagnosis", "field": "diagnoses"},
+    {"id": "treatment_recorded", "label": "has a treatment plan", "field": "treatment"},
+    {"id": "department_assigned", "label": "has a responsible department", "field": "department"},
+    {"id": "admission_date_recorded", "label": "has an admission date", "field": "admitted_on"},
+    {"id": "branch_assigned", "label": "has a branch code", "field": "branch_code"},
+    {"id": "record_type_recorded", "label": "has a record type", "field": "record_type"},
+    {"id": "gender_recorded", "label": "has a gender", "field": "gender"}
+  ]
+}

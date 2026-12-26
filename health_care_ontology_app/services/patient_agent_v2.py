@@ -30,6 +30,7 @@ from langgraph.graph import END, START, StateGraph
 from core.metrics_llm import agent_run_timer, llm_timer, record_check, record_guardrail, record_step
 from enterprise.observability import trace_span, traced
 from services import patient_agent_common as common
+from services import patient_quality
 
 MAX_STEPS = 4
 MAX_CYPHER_ATTEMPTS = 2
@@ -190,7 +191,10 @@ def _answer_prompt(state: AgentStateV2) -> str:
         "Answer the question using only the observations below. "
         "If a lookup returned zero rows, say directly that nothing matching was recorded for this patient. "
         "If the observations do not contain the answer, say so. "
-        "A null value means the value is not recorded. Keep it to 1 to 3 sentences.\n\n"
+        "A null value means the value is not recorded. "
+        "If an observation has a quality result and the question asks how good, complete or sound the record is, "
+        "say how many criteria are met out of the total, name the missing ones, and use no other standard. "
+        "Keep it to 1 to 3 sentences.\n\n"
         "Question: " + state["question"] + "\n"
         "Observations (JSON): " + _obs_text(state.get("observations", [])) + "\n"
         "Answer:"
@@ -318,7 +322,11 @@ def run_tool(tool: str, args: dict, ctx: dict) -> dict:
     pid = ctx["patient_id"]
     run_query = ctx["run_query"]
     if tool == "patient_facts":
-        return {"rows": run_query(common.PATIENT_CONTEXT_CYPHER, {"patient_id": pid})}
+        rows = run_query(common.PATIENT_CONTEXT_CYPHER, {"patient_id": pid})
+        result = {"rows": rows}
+        if rows:
+            result["quality"] = patient_quality.evaluate(rows[0])
+        return result
     if tool == "diagnosis_lookup":
         term = str(args.get("term", "")).strip()
         if not term:
