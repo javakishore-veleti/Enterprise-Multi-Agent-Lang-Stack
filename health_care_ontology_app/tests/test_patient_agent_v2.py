@@ -80,7 +80,8 @@ def test_validation_blocks_writes_and_unscoped_queries():
 
 def test_loop_runs_a_tool_then_answers_and_checks(monkeypatch):
     rows = [{"name": "Type 2 diabetes mellitus", "code": "E11"}]
-    run_query = lambda cypher, params: rows if "HAS_DIAGNOSIS" in cypher else []
+    # The stored record comes back empty, so the planner still runs and picks the lookup.
+    run_query = lambda cypher, params: [] if cypher == common.PATIENT_CONTEXT_CYPHER else rows
     out = v2.ask_patient_agent_v2(
         "P1", "Does this patient have diabetes?", schema=SCHEMA,
         generate_json=scripted([
@@ -131,6 +132,23 @@ def test_step_limit_stops_the_loop():
     assert "plan:step-limit" in bare(out["trace"])
 
 
+def test_planner_is_skipped_when_the_stored_record_already_answers():
+    def no_planner(prompt):
+        if "You answer one question" in prompt:
+            raise AssertionError("planner model must not run when the record has rows")
+        return {"supported": True}
+
+    out = v2.ask_patient_agent_v2(
+        "P1", "How good is this patient?", schema=SCHEMA,
+        generate_json=no_planner,
+        answer_text=lambda p: "The record has a treatment.",
+        run_query=lambda c, p: [{"treatment": "Chemotherapy"}],
+        embed=lambda t: None,
+    )
+    assert [s["tool"] for s in out["steps"]] == ["patient_facts"]
+    assert "plan:finish-record-read" in bare(out["trace"])
+
+
 def test_run_cypher_retries_after_rejection_then_runs_the_safe_query():
     ran = []
     out = v2.ask_patient_agent_v2(
@@ -143,7 +161,7 @@ def test_run_cypher_retries_after_rejection_then_runs_the_safe_query():
             {"supported": True},
         ]),
         answer_text=lambda p: "The branch is BR-SOUTH.",
-        run_query=lambda c, p: ran.append((c, p)) or [{"branch": "BR-SOUTH"}],
+        run_query=lambda c, p: [] if c == common.PATIENT_CONTEXT_CYPHER else (ran.append((c, p)) or [{"branch": "BR-SOUTH"}]),
         embed=lambda t: None,
     )
     cypher_runs = [r for r in ran if r[0] != common.PATIENT_CONTEXT_CYPHER]

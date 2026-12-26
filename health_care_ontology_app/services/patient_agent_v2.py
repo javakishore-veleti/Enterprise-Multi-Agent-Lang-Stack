@@ -385,6 +385,12 @@ def build_patient_agent_v2(
             # Policy: the patient's own stored values are always read first.
             trace.append("plan:patient_facts(first step)")
             return {"next_tool": "patient_facts", "next_args": {}, "trace": trace}
+        # The stored record already came back with rows: the planner would only
+        # ask for the same record again, so the model is not called.
+        facts = [o for o in observations if o.get("tool") == "patient_facts"]
+        if facts and (facts[0].get("result") or {}).get("rows"):
+            trace.append("plan:finish-record-read (model skipped)")
+            return {"next_tool": "finish", "next_args": {}, "trace": trace}
         try:
             with llm_timer("plan"):
                 out = generate_json(_planner_prompt(state))

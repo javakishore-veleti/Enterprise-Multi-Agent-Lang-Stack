@@ -70,7 +70,8 @@ def test_metrics_count_steps_checks_and_llm_calls(monkeypatch):
     assert sample("healthcare_agent_steps_total", {"tool": "patient_facts"}) == before_step + 1
     assert sample("healthcare_agent_checks_total", {"outcome": "supported"}) == before_check + 1
     assert sample("healthcare_llm_call_seconds_count", {"component": "answer"}) == before_answer + 1
-    assert sample("healthcare_llm_call_seconds_count", {"component": "plan"}) == before_plan + 1
+    # The stored record already returned rows, so the planner model is not called.
+    assert sample("healthcare_llm_call_seconds_count", {"component": "plan"}) == before_plan
 
 
 def test_metrics_are_not_recorded_when_disabled(monkeypatch):
