@@ -7,6 +7,11 @@ from services import patient_agent_v2 as v2
 
 SCHEMA = {"labels": {"Patient": ["patient_id", "treatment"]}, "relationships": ["HAS_DIAGNOSIS"]}
 
+def bare(trace):
+    """Trace entries without their timing, for comparing step names."""
+    return [t.split(" (")[0] for t in trace]
+
+
 
 def no_calls(*args, **kwargs):
     raise AssertionError("a tool or model was called for input that is not a question")
@@ -83,7 +88,7 @@ def test_planner_cannot_search_a_term_that_is_not_in_the_question():
         run_query=run_query,
         embed=lambda text: None,
     )
-    assert "plan:term-not-in-question" in result["trace"]
+    assert "plan:term-not-in-question" in bare(result["trace"])
     assert not any(v2.DIAGNOSIS_LOOKUP_CYPHER in c for c in ran)
 
 
@@ -137,9 +142,8 @@ def test_llm_gate_rejects_non_question_before_any_tool():
     )
     assert result["input_rejected"] is True
     assert result["gate"] == {"mode": "llm", "is_question": False, "reason": "a remark", "fallback": False}
-    steps = [t for t in result["trace"] if not t.startswith("time:")]
-    assert steps == ["gate:not-a-question", "reject:not-a-question"]
-    assert any(t.startswith("time:gate ") for t in result["trace"])
+    assert [t.split(" (")[0] for t in result["trace"]] == ["gate:not-a-question", "reject:not-a-question"]
+    assert result["trace"][0].startswith("gate:not-a-question (")
     assert result["steps"] == []
 
 
@@ -159,7 +163,7 @@ def test_llm_gate_accepts_phrasing_the_keyword_rule_would_reject():
     )
     assert result["input_rejected"] is False
     assert result["gate"]["is_question"] is True
-    assert result["trace"][0] == "gate:question"
+    assert bare(result["trace"])[0] == "gate:question"
 
 
 def test_llm_gate_failure_fails_open_and_keeps_the_agent_running():
@@ -179,7 +183,7 @@ def test_llm_gate_failure_fails_open_and_keeps_the_agent_running():
     assert result["gate"]["fallback"] is True
     assert result["gate"]["is_question"] is None
     assert result["input_rejected"] is False
-    assert "gate:fallback:TimeoutError" in result["trace"]
+    assert "gate:fallback:TimeoutError" in bare(result["trace"])
 
 
 def test_gate_prompt_is_part_of_prompt_versions():

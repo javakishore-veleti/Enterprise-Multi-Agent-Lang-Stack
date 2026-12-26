@@ -356,8 +356,13 @@ def _timed(name: str, fn: Callable[[AgentStateV2], dict]) -> Callable[[AgentStat
         elapsed = time.perf_counter() - start
         nodes = dict(state.get("timings") or {})
         nodes[name] = round(nodes.get(name, 0.0) + elapsed, 3)
-        trace = [*out.get("trace", state.get("trace", [])), f"time:{name} {elapsed:.2f}s"]
-        return {**out, "timings": nodes, "trace": trace}
+        before = list(state.get("trace") or [])
+        after = list(out.get("trace", before))
+        if len(after) > len(before):
+            after[-1] = f"{after[-1]} ({elapsed:.2f}s)"
+        else:
+            after.append(f"{name} ({elapsed:.2f}s)")
+        return {**out, "timings": nodes, "trace": after}
     return wrapper
 
 

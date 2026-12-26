@@ -20,6 +20,11 @@ SCHEMA = {
     "relationships": ["HAS_DIAGNOSIS", "AT_BRANCH"],
 }
 
+def bare(trace):
+    """Trace entries without their timing, for comparing step names."""
+    return [t.split(" (")[0] for t in trace]
+
+
 
 def scripted(items):
     it = iter(items)
@@ -92,7 +97,7 @@ def test_loop_runs_a_tool_then_answers_and_checks(monkeypatch):
     assert out["attempts"] == 2
     assert [s["tool"] for s in out["steps"]] == ["patient_facts", "diagnosis_lookup"]
     assert out["rows"] == rows
-    assert "plan:finish" in out["trace"]
+    assert "plan:finish" in bare(out["trace"])
 
 
 def test_invalid_tool_name_finishes_safely():
@@ -123,7 +128,7 @@ def test_step_limit_stops_the_loop():
         embed=lambda t: None,
     )
     assert out["attempts"] == v2.MAX_STEPS
-    assert "plan:step-limit" in out["trace"]
+    assert "plan:step-limit" in bare(out["trace"])
 
 
 def test_run_cypher_retries_after_rejection_then_runs_the_safe_query():
