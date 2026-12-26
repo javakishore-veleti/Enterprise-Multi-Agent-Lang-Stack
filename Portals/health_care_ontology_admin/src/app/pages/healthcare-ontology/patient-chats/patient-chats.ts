@@ -39,6 +39,12 @@ const PAGE_SIZE = 10;
             <p class="answer__meta">{{ t.ts }}</p>
             <p class="answer__question">{{ t.question }}</p>
             <p class="answer__text">{{ t.answer }}</p>
+            @if (t.suggestions?.length) {
+              <p class="answer__meta">Questions based on this patient's record:</p>
+              <ul class="steps">
+                @for (s of t.suggestions ?? []; track s) { <li>{{ s }}</li> }
+              </ul>
+            }
             @if (t.model) { <p class="answer__meta">Model: {{ t.model }}</p> }
             @if (formatTimings(t.timings)) { <p class="answer__meta">{{ formatTimings(t.timings) }}</p> }
             @if (t.steps?.length) {
