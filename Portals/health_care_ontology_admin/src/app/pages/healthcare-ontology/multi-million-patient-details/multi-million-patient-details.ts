@@ -1,8 +1,8 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { ApiService } from '../../../core/api.service';
-import { formatTimings } from '../../../core/timings';
+import { formatTimings, STEP_MEANINGS } from '../../../core/timings';
 import {
   AnswerFeedbackRequest,
   ChatModels,
@@ -225,13 +225,34 @@ import {
                 <p class="answer__question">{{ t.question }}</p>
                 <p class="answer__text">{{ t.answer }}</p>
                 @if (t.model) { <p class="answer__meta">Model: {{ t.model }}</p> }
-                @if (formatTimings(t.timings)) { <p class="answer__meta">{{ formatTimings(t.timings) }}</p> }
+                @if (formatTimings(t.timings)) {
+                  <p class="answer__meta timing-line">
+                    {{ formatTimings(t.timings) }}
+                    <button type="button" class="term-help" aria-label="What do these terms mean?" title="What do these terms mean?" (click)="termsOpen.set(true)">?</button>
+                  </p>
+                }
               </li>
             }
           </ol>
         }
         <button class="btn btn--outline" type="button" (click)="openAllChats()">More chats</button>
       </details>
+
+      @if (termsOpen()) {
+        <div class="modal-backdrop" (click)="termsOpen.set(false)">
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="terms-title" (click)="$event.stopPropagation()">
+            <div class="modal__head">
+              <h3 id="terms-title" class="modal__title">What the timing terms mean</h3>
+              <button type="button" class="modal__close" aria-label="Close" (click)="termsOpen.set(false)">×</button>
+            </div>
+            <dl class="term-list">
+              @for (m of stepMeanings; track m.label) {
+                <div><dt>{{ m.label }}</dt><dd>{{ m.meaning }}</dd></div>
+              }
+            </dl>
+          </div>
+        </div>
+      }
 
       <details class="card card--blue how">
         <summary class="card-title">How the agent works</summary>
@@ -344,6 +365,19 @@ import {
     .llm-chat .answer { margin-top: 10px; }
     .llm-chat .steps { margin-top: 6px; }
     .answer__meta { margin: 0 0 8px; font-size: 0.85rem; color: #475569; }
+    .timing-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+    .term-help { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #e0e7ff; color: #3730a3; font: inherit; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .term-help:hover { background: #c7d2fe; }
+    .term-help:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, 0.45); }
+    .modal { width: min(520px, 100%); max-height: 85vh; overflow: auto; padding: 18px 20px; background: #fff; border-radius: 14px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
+    .modal__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .modal__title { margin: 0; font-size: 1.05rem; color: #1e1b4b; }
+    .modal__close { width: 32px; height: 32px; border: 0; border-radius: 8px; background: #f1f5f9; color: #334155; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+    .modal__close:hover { background: #e2e8f0; }
+    .term-list div { margin-bottom: 10px; }
+    .term-list dt { font-weight: 700; color: #1e1b4b; }
+    .term-list dd { margin: 2px 0 0; color: #475569; font-size: 0.9rem; }
     .recent-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
     .recent-list__item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
     .model-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #99f6e4; border-radius: 10px; background: #f0fdfa; }
@@ -368,6 +402,13 @@ export class MultiMillionPatientDetails implements OnInit {
   private readonly svc = inject(ApiService);
   private readonly router = inject(Router);
   readonly formatTimings = formatTimings;
+  readonly stepMeanings = STEP_MEANINGS;
+  readonly termsOpen = signal(false);
+
+  @HostListener('document:keydown.escape')
+  closeTermsOnEscape(): void {
+    this.termsOpen.set(false);
+  }
   readonly recentTurns = signal<PatientChatTurn[]>([]);
   readonly recentError = signal(false);
 

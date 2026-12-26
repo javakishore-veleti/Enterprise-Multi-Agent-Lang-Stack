@@ -758,6 +758,27 @@ AI Ops here means running the LLM parts of the app with the same visibility as a
 4. Deploy this app's dashboard, alert rules and scrape target to the stack: `LLM_OPS_STACK_DIR=<path to my-local-dev-containers/CICD/Local/Observability/LLM-Ops> GRAFANA_PASSWORD=<stack admin password> python3 health_care_ontology_app/scripts/deploy_observability.py`. The stack holds no app files; the dashboard and rules live in `health_care_ontology_app/observability/`.
 5. Run the eval and send the result to the API with `../.venv/bin/python scripts/eval_patient_agent.py --post`.
 
+### Question gate benchmark
+
+The LLM question check (`llm_gate`) decides whether text is a question about one patient. `health_care_ontology_app/scripts/bench_gate.py` measures each model and prompt size on 22 labelled texts (13 questions to accept, 9 non-questions to reject). It writes `scripts/bench_gate_results.json`.
+
+Run it from `health_care_ontology_app/` with Ollama running: `python scripts/bench_gate.py`.
+
+Latest run (warm models, temperature 0):
+
+| Model | Prompt | Correct | Mean seconds per call | p90 seconds |
+|---|---|---|---|---|
+| qwen2.5 (current default) | full | 22/22 | 1.42 | 1.51 |
+| qwen2.5 | short | 21/22 | 0.67 | 0.68 |
+| llama3.2 | full | 21/22 | 0.87 | 0.99 |
+| llama3.2 | short | 21/22 | 0.64 | 0.77 |
+| gemma3:4b | full | 21/22 | 3.90 | 3.16 |
+| gemma3:4b | short | 20/22 | 0.69 | 0.74 |
+| phi3 | full | 20/22 | 1.21 | 1.26 |
+| phi3 | short | 20/22 | 0.34 | 0.36 |
+
+No setup reaches milliseconds with a model call. The fastest is about a third of a second. The misses differ by model: "2", "Gender?", "Summarise the record", and "What is the weather in Paris?". The set is small, so one miss changes the score. Check a larger set before changing the default.
+
 ### What was built and what is still open
 
 - Built: the telemetry above, the dashboard, the alert rules, the feedback store and buttons, the eval store and gauge, prompt versions, and offline tests for each (275 backend tests pass).

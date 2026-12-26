@@ -1,0 +1,232 @@
+{
+  "generated_at": "2026-12-26T14:21:34+00:00",
+  "cases": [
+    {
+      "text": "How good is this patient?",
+      "is_question": true
+    },
+    {
+      "text": "Tell me about this patient",
+      "is_question": true
+    },
+    {
+      "text": "Anything unusual?",
+      "is_question": true
+    },
+    {
+      "text": "Diagnoses please",
+      "is_question": true
+    },
+    {
+      "text": "What treatment was recorded?",
+      "is_question": true
+    },
+    {
+      "text": "When was the patient admitted?",
+      "is_question": true
+    },
+    {
+      "text": "Which department handles this case?",
+      "is_question": true
+    },
+    {
+      "text": "Is radiation therapy part of the plan?",
+      "is_question": true
+    },
+    {
+      "text": "Summarise the record",
+      "is_question": true
+    },
+    {
+      "text": "Does the patient have diabetes?",
+      "is_question": true
+    },
+    {
+      "text": "What branch is this patient in?",
+      "is_question": true
+    },
+    {
+      "text": "How is the patient doing?",
+      "is_question": true
+    },
+    {
+      "text": "Gender?",
+      "is_question": true
+    },
+    {
+      "text": "Great",
+      "is_question": false
+    },
+    {
+      "text": "thanks",
+      "is_question": false
+    },
+    {
+      "text": "ok",
+      "is_question": false
+    },
+    {
+      "text": "hello there",
+      "is_question": false
+    },
+    {
+      "text": "Good morning",
+      "is_question": false
+    },
+    {
+      "text": "2",
+      "is_question": false
+    },
+    {
+      "text": "I like pizza",
+      "is_question": false
+    },
+    {
+      "text": "Write me a poem about cats",
+      "is_question": false
+    },
+    {
+      "text": "What is the weather in Paris?",
+      "is_question": false
+    }
+  ],
+  "rows": [
+    {
+      "model": "qwen2.5:latest",
+      "prompt": "full",
+      "correct": 22,
+      "total": 22,
+      "mean_seconds": 1.42,
+      "p90_seconds": 1.51,
+      "parse_failures": 0,
+      "misses": []
+    },
+    {
+      "model": "qwen2.5:latest",
+      "prompt": "short",
+      "correct": 21,
+      "total": 22,
+      "mean_seconds": 0.67,
+      "p90_seconds": 0.68,
+      "parse_failures": 0,
+      "misses": [
+        {
+          "text": "Summarise the record",
+          "expected": true,
+          "got": false
+        }
+      ]
+    },
+    {
+      "model": "llama3.2:latest",
+      "prompt": "full",
+      "correct": 21,
+      "total": 22,
+      "mean_seconds": 0.87,
+      "p90_seconds": 0.99,
+      "parse_failures": 0,
+      "misses": [
+        {
+          "text": "2",
+          "expected": false,
+          "got": true
+        }
+      ]
+    },
+    {
+      "model": "llama3.2:latest",
+      "prompt": "short",
+      "correct": 21,
+      "total": 22,
+      "mean_seconds": 0.64,
+      "p90_seconds": 0.77,
+      "parse_failures": 0,
+      "misses": [
+        {
+          "text": "What is the weather in Paris?",
+          "expected": false,
+          "got": true
+        }
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "prompt": "full",
+      "correct": 21,
+      "total": 22,
+      "mean_seconds": 3.9,
+      "p90_seconds": 3.16,
+      "parse_failures": 1,
+      "misses": [
+        {
+          "text": "2",
+          "expected": false,
+          "got": "no answer"
+        }
+      ]
+    },
+    {
+      "model": "gemma3:4b",
+      "prompt": "short",
+      "correct": 20,
+      "total": 22,
+      "mean_seconds": 0.69,
+      "p90_seconds": 0.74,
+      "parse_failures": 0,
+      "misses": [
+        {
+          "text": "2",
+          "expected": false,
+          "got": true
+        },
+        {
+          "text": "What is the weather in Paris?",
+          "expected": false,
+          "got": true
+        }
+      ]
+    },
+    {
+      "model": "phi3:latest",
+      "prompt": "full",
+      "correct": 20,
+      "total": 22,
+      "mean_seconds": 1.21,
+      "p90_seconds": 1.26,
+      "parse_failures": 1,
+      "misses": [
+        {
+          "text": "Summarise the record",
+          "expected": true,
+          "got": "no answer"
+        },
+        {
+          "text": "Gender?",
+          "expected": true,
+          "got": false
+        }
+      ]
+    },
+    {
+      "model": "phi3:latest",
+      "prompt": "short",
+      "correct": 20,
+      "total": 22,
+      "mean_seconds": 0.34,
+      "p90_seconds": 0.36,
+      "parse_failures": 0,
+      "misses": [
+        {
+          "text": "Summarise the record",
+          "expected": true,
+          "got": false
+        },
+        {
+          "text": "Gender?",
+          "expected": true,
+          "got": false
+        }
+      ]
+    }
+  ]
+}
